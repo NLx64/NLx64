@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="840" height="324" viewBox="0 0 840 324" role="img" aria-label="NLx64 — Cartographic Telemetry Triptych">
-  <title>NLx64 — Cartographic Telemetry Triptych</title>
-  <desc>Three-panel architectural cartography covering Detection (513), Agentic AI (67), Applied ML (2), and 12-month public cadence for NLx64.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="356" viewBox="0 0 840 356" role="img" aria-label="NLx64 — Kinetic Telemetry Triptych">
+  <title>NLx64 — Kinetic Telemetry Triptych</title>
+  <desc>Three-panel architectural telemetry covering live Detection (513), Agentic AI (67), ConvNet ML (2), and 12-month public cadence for NLx64.</desc>
   <style><![CDATA[
 .t-sans { font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
       .t-display { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; }
@@ -10,30 +10,79 @@
         from { stroke-dashoffset: 100; }
         to { stroke-dashoffset: 0; }
       }
+      @keyframes tel-radar-sweep {
+        0% { transform: translateX(-8px); opacity: 0; }
+        8% { opacity: 0.92; }
+        88% { opacity: 0.92; }
+        100% { transform: translateX(286px); opacity: 0; }
+      }
+      @keyframes tel-lock-ring {
+        0% { opacity: 0.85; transform: scale(0.76); }
+        65% { opacity: 0.14; transform: scale(1.42); }
+        100% { opacity: 0.85; transform: scale(0.76); }
+      }
+      @keyframes tel-lock-brackets {
+        0%, 100% { opacity: 0.65; transform: scale(1.12); }
+        50% { opacity: 1; transform: scale(0.94); }
+      }
       @keyframes tel-pulse-soft {
-        0%, 100% { opacity: 0.45; }
+        0%, 100% { opacity: 0.42; }
         50% { opacity: 1; }
       }
+      @keyframes tel-gate-ring {
+        0%, 100% { opacity: 0.25; transform: scale(0.84); }
+        50% { opacity: 0.88; transform: scale(1.24); }
+      }
+      @keyframes cnnKernelSlide {
+        0%, 14% { transform: translate(0px, 0px); }
+        25%, 39% { transform: translate(39px, 0px); }
+        50%, 64% { transform: translate(39px, 39px); }
+        75%, 89% { transform: translate(13px, 52px); }
+        100% { transform: translate(0px, 0px); }
+      }
       @keyframes tel-beacon-ring {
-        0%, 100% { opacity: 0.24; transform: scale(0.92); }
-        50% { opacity: 0.78; transform: scale(1.16); }
+        0%, 100% { opacity: 0.24; transform: scale(0.88); }
+        50% { opacity: 0.86; transform: scale(1.22); }
       }
       @keyframes tel-stem-rise {
         from { transform: scaleY(0.15); opacity: 0; }
         to { transform: scaleY(1); opacity: 1; }
       }
       .tel-trace-fast {
-        animation: tel-dash-flow 7.5s linear infinite;
+        animation: tel-dash-flow 6.5s linear infinite;
       }
       .tel-trace-mid {
-        animation: tel-dash-flow 9.0s linear infinite;
+        animation: tel-dash-flow 8.0s linear infinite;
       }
       .tel-trace-slow {
-        animation: tel-dash-flow 11.5s linear infinite;
+        animation: tel-dash-flow 10.5s linear infinite;
       }
-      .tel-ml-cluster {
-        animation: tel-pulse-soft 6.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+      .tel-radar-sweep {
+        transform-box: fill-box;
+        transform-origin: center center;
+        animation: tel-radar-sweep 9.0s cubic-bezier(0.45, 0, 0.55, 1) -3.2s infinite;
       }
+      .tel-lock-ring {
+        transform-box: fill-box;
+        transform-origin: center center;
+        animation: tel-lock-ring 6.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+      }
+      .tel-lock-brackets {
+        transform-box: fill-box;
+        transform-origin: center center;
+        animation: tel-lock-brackets 6.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+      }
+      .tel-gate-pulse {
+        transform-box: fill-box;
+        transform-origin: center center;
+        animation: tel-gate-ring 6.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+      }
+      .tel-cnn-kernel {
+        transform-box: fill-box;
+        transform-origin: top left;
+        animation: cnnKernelSlide 7.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+      }
+      .tel-cnn-act,
       .tel-live-dot {
         animation: tel-pulse-soft 6.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
       }
@@ -55,15 +104,25 @@
         .tel-trace {
           stroke-dasharray: none !important;
           stroke-dashoffset: 0 !important;
-          opacity: 0.85 !important;
+          opacity: 0.82 !important;
         }
-        .tel-ml-cluster,
-        .tel-live-dot {
-          opacity: 1 !important;
+        .tel-radar-sweep {
+          transform: translateX(148px) !important;
+          opacity: 0.42 !important;
         }
+        .tel-lock-ring,
+        .tel-lock-brackets,
+        .tel-gate-pulse,
         .tel-beacon {
-          opacity: 0.55 !important;
+          opacity: 0.65 !important;
           transform: none !important;
+        }
+        .tel-cnn-kernel {
+          transform: translate(39px, 0px) !important;
+        }
+        .tel-cnn-act,
+        .tel-live-dot {
+          opacity: 0.9 !important;
         }
         .tel-stem {
           opacity: 1 !important;
@@ -72,258 +131,242 @@
       }
   ]]></style>
   <defs>
+    <linearGradient id="tel-sweep-light" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#B8391E" stop-opacity="0" />
+      <stop offset="100%" stop-color="#B8391E" stop-opacity="0.22" />
+    </linearGradient>
     <clipPath id="tel-clip-0-light">
-      <rect x="0" y="0" width="252" height="182" />
+      <rect x="0" y="0" width="252" height="196" />
     </clipPath>
     <clipPath id="tel-clip-1-light">
-      <rect x="0" y="0" width="252" height="182" />
+      <rect x="0" y="0" width="252" height="196" />
     </clipPath>
     <clipPath id="tel-clip-2-light">
-      <rect x="0" y="0" width="252" height="182" />
+      <rect x="0" y="0" width="252" height="196" />
     </clipPath>
   </defs>
-  <rect x="0" y="0" width="840" height="324" fill="#F4F1E8" />
-  <rect x="0.5" y="0.5" width="839" height="323" fill="none" stroke="#E3DFD3" stroke-width="1" />
+  <rect x="0" y="0" width="840" height="356" fill="#F4F1E8" />
+  <rect x="0.5" y="0.5" width="839" height="355" fill="none" stroke="#E3DFD3" stroke-width="1" />
   <g aria-hidden="true">
     <circle cx="12" cy="12" r="2.6" fill="none" stroke="#B0AA9B" stroke-width="0.7" />
     <path d="M 7.0 12 L 17.0 12 M 12 7.0 L 12 17.0" stroke="#B0AA9B" stroke-width="0.7" />
     <circle cx="828" cy="12" r="2.6" fill="none" stroke="#B0AA9B" stroke-width="0.7" />
     <path d="M 823.0 12 L 833.0 12 M 828 7.0 L 828 17.0" stroke="#B0AA9B" stroke-width="0.7" />
-    <circle cx="12" cy="312" r="2.6" fill="none" stroke="#B0AA9B" stroke-width="0.7" />
-    <path d="M 7.0 312 L 17.0 312 M 12 307.0 L 12 317.0" stroke="#B0AA9B" stroke-width="0.7" />
-    <circle cx="828" cy="312" r="2.6" fill="none" stroke="#B0AA9B" stroke-width="0.7" />
-    <path d="M 823.0 312 L 833.0 312 M 828 307.0 L 828 317.0" stroke="#B0AA9B" stroke-width="0.7" />
+    <circle cx="12" cy="344" r="2.6" fill="none" stroke="#B0AA9B" stroke-width="0.7" />
+    <path d="M 7.0 344 L 17.0 344 M 12 339.0 L 12 349.0" stroke="#B0AA9B" stroke-width="0.7" />
+    <circle cx="828" cy="344" r="2.6" fill="none" stroke="#B0AA9B" stroke-width="0.7" />
+    <path d="M 823.0 344 L 833.0 344 M 828 339.0 L 828 349.0" stroke="#B0AA9B" stroke-width="0.7" />
   </g>
-  <g aria-label="Detection cartographic plate">
-    <rect x="24.0" y="24" width="252.0" height="182" rx="0" fill="#ECE8DC" stroke="#D5D0C2" stroke-width="0.75" />
+  <g aria-label="Detection schematic plate">
+    <rect x="24.0" y="24" width="252.0" height="196" rx="0" fill="#ECE8DC" stroke="#D5D0C2" stroke-width="0.85" />
     <g transform="translate(24.0, 24)" clip-path="url(#tel-clip-0-light)">
-      <path d="M -10 14 L 46 66 L 26 110 L 66 156 L 44 192" fill="none" stroke="#CBC5B6" stroke-width="0.65" stroke-opacity="0.9" />
-      <path d="M -2 2 L 54 60 L 35 106 L 76 153 L 56 192" fill="none" stroke="#CBC5B6" stroke-width="0.65" stroke-opacity="0.9" />
-      <path d="M 10 -6 L 66 54 L 46 101 L 88 148 L 72 192" fill="none" stroke="#CBC5B6" stroke-width="0.65" stroke-opacity="0.9" />
-      <path d="M 26 -8 L 84 48 L 62 96 L 104 142 L 94 192" fill="none" stroke="#CBC5B6" stroke-width="0.65" stroke-opacity="0.9" />
-      <path d="M 44 -8 L 102 43 L 80 92 L 120 138 L 116 192" fill="none" stroke="#CBC5B6" stroke-width="0.65" stroke-opacity="0.9" />
-      <path d="M 64 -8 L 120 38 L 96 90 L 134 135 L 142 192" fill="none" stroke="#7B7569" stroke-width="0.65" stroke-opacity="0.72" />
-      <path d="M 86 -8 L 140 35 L 114 88 L 148 132 L 168 192" fill="none" stroke="#7B7569" stroke-width="0.65" stroke-opacity="0.72" />
-      <path d="M 110 -8 L 160 33 L 134 88 L 166 129 L 198 192" fill="none" stroke="#CBC5B6" stroke-width="0.65" stroke-opacity="0.9" />
-      <path d="M 136 -6 L 182 31 L 152 87 L 184 127 L 228 190" fill="none" stroke="#CBC5B6" stroke-width="0.65" stroke-opacity="0.9" />
-      <path d="M 164 -6 L 206 28 L 172 86 L 204 125 L 260 174" fill="none" stroke="#CBC5B6" stroke-width="0.65" stroke-opacity="0.9" />
-      <path d="M 192 -6 L 228 24 L 194 84 L 224 122 L 262 152" fill="none" stroke="#CBC5B6" stroke-width="0.65" stroke-opacity="0.9" />
-      <path d="M 116 13 C 138 3 168 9 176 28 C 182 43 162 57 141 55 C 120 53 104 27 116 13 Z" fill="none" stroke="#7B7569" stroke-width="0.65" stroke-opacity="0.72" />
-      <path d="M 128 19 C 144 13 160 17 164 28 C 168 39 155 46 142 44 C 128 42 120 26 128 19 Z" fill="none" stroke="#CBC5B6" stroke-width="0.65" stroke-opacity="0.9" />
-      <path d="M 138 25 C 147 22 154 24 156 30 C 158 35 151 39 144 38 C 137 37 134 28 138 25 Z" fill="none" stroke="#CBC5B6" stroke-width="0.65" stroke-opacity="0.9" />
-      <path d="M 254 18 L 222 36 L 212 76 L 184 102 L 208 134 L 254 148" fill="none" stroke="#7B7569" stroke-width="0.75" stroke-opacity="0.72" />
-      <path d="M 254 26 L 227 42 L 218 80 L 192 102 L 213 129 L 254 141" fill="none" stroke="#7B7569" stroke-width="0.75" stroke-opacity="0.72" />
-      <path d="M 254 34 L 232 48 L 224 84 L 200 102 L 218 124 L 254 134" fill="none" stroke="#7B7569" stroke-width="0.75" stroke-opacity="0.72" />
-      <path d="M 14 182 L 50 138 L 30 94 L 66 58 L 22 16" fill="none" stroke="#7B7569" stroke-width="0.75" stroke-opacity="0.72" />
-      <path d="M 24 182 L 56 140 L 38 96 L 72 62" fill="none" stroke="#7B7569" stroke-width="0.75" stroke-opacity="0.72" />
-      <line x1="116.0" y1="96.0" x2="134.0" y2="84.0" stroke="#B8391E" stroke-width="0.95" stroke-opacity="0.62" stroke-dasharray="3 3" />
-      <line x1="116.0" y1="96.0" x2="138.0" y2="108.0" stroke="#B8391E" stroke-width="0.95" stroke-opacity="0.62" stroke-dasharray="3 3" />
-      <line x1="174.0" y1="102.0" x2="194.0" y2="88.0" stroke="#B8391E" stroke-width="0.95" stroke-opacity="0.62" stroke-dasharray="3 3" />
-      <line x1="174.0" y1="102.0" x2="192.0" y2="118.0" stroke="#B8391E" stroke-width="0.95" stroke-opacity="0.62" stroke-dasharray="3 3" />
-      <line x1="74.0" y1="72.0" x2="92.0" y2="62.0" stroke="#B8391E" stroke-width="0.95" stroke-opacity="0.62" stroke-dasharray="3 3" />
-      <line x1="78.0" y1="122.0" x2="96.0" y2="134.0" stroke="#B8391E" stroke-width="0.95" stroke-opacity="0.62" stroke-dasharray="3 3" />
-      <path d="M 18 32 L 74 72 L 116 96 L 174 102 L 218 82" fill="none" stroke="#D46A52" stroke-width="0.9" stroke-opacity="0.65" />
-      <path class="tel-trace tel-trace-mid" d="M 18 32 L 74 72 L 116 96 L 174 102 L 218 82" pathLength="100" fill="none" stroke="#B8391E" stroke-width="1.35" stroke-dasharray="14 86" style="animation-delay: 0s;" />
-      <path d="M 26 164 L 78 122 L 116 96 L 154 58 L 188 30" fill="none" stroke="#D46A52" stroke-width="0.9" stroke-opacity="0.65" />
-      <path class="tel-trace tel-trace-slow" d="M 26 164 L 78 122 L 116 96 L 154 58 L 188 30" pathLength="100" fill="none" stroke="#B8391E" stroke-width="1.35" stroke-dasharray="14 86" style="animation-delay: -4.2s;" />
-      <path d="M 244 118 L 198 102 L 158 124 L 106 142" fill="none" stroke="#D46A52" stroke-width="0.9" stroke-opacity="0.65" />
-      <path class="tel-trace tel-trace-mid" d="M 244 118 L 198 102 L 158 124 L 106 142" pathLength="100" fill="none" stroke="#B8391E" stroke-width="1.35" stroke-dasharray="14 86" style="animation-delay: -3.1s;" />
-      <rect x="72.75" y="70.75" width="2.5" height="2.5" fill="#ECE8DC" stroke="#B8391E" stroke-width="0.85" />
-      <rect x="114.75" y="94.75" width="2.5" height="2.5" fill="#ECE8DC" stroke="#B8391E" stroke-width="0.85" />
-      <rect x="172.75" y="100.75" width="2.5" height="2.5" fill="#ECE8DC" stroke="#B8391E" stroke-width="0.85" />
-      <rect x="152.75" y="56.75" width="2.5" height="2.5" fill="#ECE8DC" stroke="#B8391E" stroke-width="0.85" />
-      <rect x="196.75" y="100.75" width="2.5" height="2.5" fill="#ECE8DC" stroke="#B8391E" stroke-width="0.85" />
+      <path d="M -10 14 L 44 68 L 24 118 L 64 168 L 42 204" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.9" />
+      <path d="M 2 -4 L 58 60 L 38 112 L 78 162 L 60 204" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.9" />
+      <path d="M 18 -8 L 76 52 L 54 106 L 94 156 L 82 204" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.9" />
+      <path d="M 38 -8 L 96 46 L 72 100 L 112 150 L 106 204" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.9" />
+      <path d="M 60 -8 L 116 40 L 92 96 L 130 146 L 134 204" fill="none" stroke="#7B7569" stroke-width="0.75" stroke-opacity="0.74" />
+      <path d="M 84 -8 L 138 36 L 112 94 L 148 142 L 164 204" fill="none" stroke="#7B7569" stroke-width="0.75" stroke-opacity="0.74" />
+      <path d="M 110 -8 L 160 32 L 134 92 L 168 138 L 198 202" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.9" />
+      <path d="M 138 -6 L 186 28 L 156 90 L 190 134 L 234 196" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.9" />
+      <path d="M 168 -6 L 214 24 L 184 86 L 216 130 L 262 178" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.9" />
+      <path d="M 116 14 C 138 4 168 10 176 28 C 182 44 162 58 140 56 C 118 54 104 28 116 14 Z" fill="none" stroke="#7B7569" stroke-width="0.75" stroke-opacity="0.74" />
+      <path d="M 130 21 C 145 15 160 19 164 30 C 168 41 154 48 142 46 C 128 44 120 28 130 21 Z" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.9" />
+      <path d="M 254 16 L 222 36 L 210 80 L 182 108 L 208 144 L 254 162" fill="none" stroke="#7B7569" stroke-width="0.75" stroke-opacity="0.74" />
+      <path d="M 254 25 L 228 43 L 217 84 L 191 108 L 214 139 L 254 154" fill="none" stroke="#7B7569" stroke-width="0.75" stroke-opacity="0.74" />
+      <path d="M 10 192 L 48 146 L 28 98 L 64 58 L 18 14" fill="none" stroke="#7B7569" stroke-width="0.75" stroke-opacity="0.74" />
+      <path d="M 20 192 L 56 148 L 36 100 L 72 62" fill="none" stroke="#7B7569" stroke-width="0.75" stroke-opacity="0.74" />
+      <line x1="148.0" y1="108.0" x2="170.0" y2="92.0" stroke="#B8391E" stroke-width="0.9" stroke-opacity="0.56" stroke-dasharray="3 3" />
+      <line x1="148.0" y1="108.0" x2="172.0" y2="124.0" stroke="#B8391E" stroke-width="0.9" stroke-opacity="0.56" stroke-dasharray="3 3" />
+      <line x1="148.0" y1="108.0" x2="124.0" y2="124.0" stroke="#B8391E" stroke-width="0.9" stroke-opacity="0.56" stroke-dasharray="3 3" />
+      <line x1="94.0" y1="86.0" x2="112.0" y2="74.0" stroke="#B8391E" stroke-width="0.9" stroke-opacity="0.56" stroke-dasharray="3 3" />
+      <line x1="38.0" y1="46.0" x2="56.0" y2="36.0" stroke="#B8391E" stroke-width="0.9" stroke-opacity="0.56" stroke-dasharray="3 3" />
+      <g class="tel-radar-sweep">
+        <rect x="-34" y="0" width="34" height="196" fill="url(#tel-sweep-light)" />
+        <line x1="0" y1="0" x2="0" y2="196" stroke="#B8391E" stroke-width="1.2" stroke-opacity="0.82" />
+        <line x1="0" y1="0" x2="0" y2="12" stroke="#34624B" stroke-width="1.6" />
+        <line x1="0" y1="184" x2="0" y2="196" stroke="#34624B" stroke-width="1.6" />
+      </g>
+      <path d="M 10 26 L 38 46 L 94 86 L 148 108 L 216 74" fill="none" stroke="#D46A52" stroke-width="1.0" stroke-opacity="0.62" />
+      <path class="tel-trace tel-trace-fast" d="M 10 26 L 38 46 L 94 86 L 148 108 L 216 74" pathLength="100" fill="none" stroke="#B8391E" stroke-width="1.8" stroke-dasharray="16 84" style="animation-delay: 0s;" />
+      <path d="M 16 176 L 64 136 L 94 86 L 148 108 L 198 158" fill="none" stroke="#D46A52" stroke-width="1.0" stroke-opacity="0.62" />
+      <path class="tel-trace tel-trace-mid" d="M 16 176 L 64 136 L 94 86 L 148 108 L 198 158" pathLength="100" fill="none" stroke="#B8391E" stroke-width="1.8" stroke-dasharray="16 84" style="animation-delay: -2.8s;" />
+      <path d="M 246 124 L 196 108 L 148 108 L 122 52 L 166 24" fill="none" stroke="#D46A52" stroke-width="1.0" stroke-opacity="0.62" />
+      <path class="tel-trace tel-trace-slow" d="M 246 124 L 196 108 L 148 108 L 122 52 L 166 24" pathLength="100" fill="none" stroke="#B8391E" stroke-width="1.8" stroke-dasharray="16 84" style="animation-delay: -5.1s;" />
+      <rect x="36.0" y="44.0" width="4.0" height="4.0" fill="#ECE8DC" stroke="#B8391E" stroke-width="1.0" />
+      <rect x="92.0" y="84.0" width="4.0" height="4.0" fill="#ECE8DC" stroke="#B8391E" stroke-width="1.0" />
+      <rect x="194.0" y="106.0" width="4.0" height="4.0" fill="#ECE8DC" stroke="#B8391E" stroke-width="1.0" />
+      <rect x="120.0" y="50.0" width="4.0" height="4.0" fill="#ECE8DC" stroke="#B8391E" stroke-width="1.0" />
+      <rect x="62.0" y="134.0" width="4.0" height="4.0" fill="#ECE8DC" stroke="#B8391E" stroke-width="1.0" />
+      <circle cx="148.0" cy="108.0" r="20.0" fill="none" stroke="#D46A52" stroke-width="0.8" stroke-dasharray="3 4" stroke-opacity="0.72" />
+      <circle class="tel-lock-ring" cx="148.0" cy="108.0" r="13.5" fill="none" stroke="#B8391E" stroke-width="1.25" />
+      <g class="tel-lock-brackets">
+        <path d="M 137.0 102.0 L 137.0 97.0 L 142.0 97.0 M 154.0 97.0 L 159.0 97.0 L 159.0 102.0 M 159.0 114.0 L 159.0 119.0 L 154.0 119.0 M 142.0 119.0 L 137.0 119.0 L 137.0 114.0" fill="none" stroke="#B8391E" stroke-width="1.2" />
+      </g>
+      <rect x="145.5" y="105.5" width="5.0" height="5.0" fill="#ECE8DC" stroke="#B8391E" stroke-width="1.3" />
+      <circle cx="148.0" cy="108.0" r="1.4" fill="#B8391E" />
+      <rect x="45.0" y="27.0" width="36.0" height="14.0" fill="#ECE8DC" fill-opacity="0.88" />
+      <text x="48.0" y="37.5" text-anchor="start" class="t-mono" font-size="9.5" font-weight="600" fill="#4A463E">T1133</text>
+      <rect x="74.0" y="56.0" width="36.0" height="14.0" fill="#ECE8DC" fill-opacity="0.88" />
+      <text x="77.0" y="66.5" text-anchor="start" class="t-mono" font-size="9.5" font-weight="600" fill="#4A463E">T1078</text>
+      <rect x="109.0" y="138.0" width="78.0" height="15.0" fill="#ECE8DC" fill-opacity="0.88" />
+      <text x="148.0" y="149.0" text-anchor="middle" class="t-mono" font-size="9.5" font-weight="600" fill="#B8391E">T1547 · LOCK</text>
     </g>
-    <rect x="24.0" y="24" width="252.0" height="182" rx="0" fill="none" stroke="#D5D0C2" stroke-width="0.75" />
-    <polygon points="28.0,220.5 31.0,226.5 25.0,226.5" fill="#B8391E" />
-    <text x="37.0" y="227" class="t-mono" font-size="11.5" font-weight="500" fill="#1A1916">Detection</text>
-    <text x="276.0" y="227" text-anchor="end" class="t-mono tel-num" font-size="16" font-weight="600" fill="#1A1916">513</text>
-    <text x="24.0" y="243" class="t-mono" font-size="9" fill="#736E63">research radar · tracked repos</text>
+    <rect x="24.0" y="24" width="252.0" height="196" rx="0" fill="none" stroke="#D5D0C2" stroke-width="0.85" />
+    <polygon points="29.0,236.0 32.5,243.0 25.5,243.0" fill="#B8391E" />
+    <text x="39.0" y="244" class="t-mono" font-size="13" font-weight="700" fill="#1A1916">Detection</text>
+    <text x="276.0" y="244" text-anchor="end" class="t-mono tel-num" font-size="20" font-weight="700" fill="#1A1916">513</text>
+    <text x="24.0" y="262" class="t-mono" font-size="10.5" fill="#736E63">research radar · tracked repos</text>
   </g>
-  <g aria-label="Agentic AI cartographic plate">
-    <rect x="294.0" y="24" width="252.0" height="182" rx="0" fill="#ECE8DC" stroke="#D5D0C2" stroke-width="0.75" />
+  <g aria-label="Agentic AI schematic plate">
+    <rect x="294.0" y="24" width="252.0" height="196" rx="0" fill="#ECE8DC" stroke="#D5D0C2" stroke-width="0.85" />
     <g transform="translate(294.0, 24)" clip-path="url(#tel-clip-1-light)">
-      <rect x="8.0" y="6.0" width="14.0" height="16.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="24.0" y="6.0" width="14.0" height="10.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="24.0" y="18.0" width="14.0" height="10.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="42.0" y="6.0" width="18.0" height="12.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="42.0" y="20.0" width="18.0" height="8.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="64.0" y="6.0" width="20.0" height="14.0" fill="none" stroke="#7B7569" stroke-width="0.55" stroke-opacity="0.72" />
-      <rect x="86.0" y="6.0" width="12.0" height="14.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="106.0" y="6.0" width="16.0" height="18.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="124.0" y="6.0" width="14.0" height="10.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="124.0" y="18.0" width="14.0" height="10.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="142.0" y="6.0" width="20.0" height="14.0" fill="none" stroke="#7B7569" stroke-width="0.55" stroke-opacity="0.72" />
-      <rect x="166.0" y="6.0" width="16.0" height="18.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="184.0" y="6.0" width="16.0" height="18.0" fill="none" stroke="#7B7569" stroke-width="0.55" stroke-opacity="0.72" />
-      <rect x="204.0" y="6.0" width="18.0" height="12.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="224.0" y="6.0" width="18.0" height="18.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="8.0" y="28.0" width="14.0" height="24.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="24.0" y="32.0" width="14.0" height="20.0" fill="none" stroke="#7B7569" stroke-width="0.55" stroke-opacity="0.72" />
-      <rect x="42.0" y="32.0" width="18.0" height="14.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="42.0" y="48.0" width="18.0" height="12.0" fill="none" stroke="#7B7569" stroke-width="0.55" stroke-opacity="0.72" />
-      <rect x="64.0" y="24.0" width="18.0" height="22.0" fill="none" stroke="#7B7569" stroke-width="0.55" stroke-opacity="0.72" />
-      <rect x="84.0" y="24.0" width="14.0" height="22.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="64.0" y="48.0" width="34.0" height="12.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="106.0" y="30.0" width="14.0" height="24.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="122.0" y="30.0" width="16.0" height="24.0" fill="none" stroke="#7B7569" stroke-width="0.55" stroke-opacity="0.72" />
-      <rect x="142.0" y="24.0" width="20.0" height="16.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="142.0" y="42.0" width="20.0" height="14.0" fill="none" stroke="#7B7569" stroke-width="0.55" stroke-opacity="0.72" />
-      <rect x="166.0" y="28.0" width="14.0" height="26.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="182.0" y="28.0" width="18.0" height="14.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="182.0" y="44.0" width="18.0" height="12.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="204.0" y="22.0" width="18.0" height="16.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="204.0" y="40.0" width="18.0" height="16.0" fill="none" stroke="#7B7569" stroke-width="0.55" stroke-opacity="0.72" />
-      <rect x="224.0" y="28.0" width="18.0" height="28.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="8.0" y="58.0" width="16.0" height="20.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="26.0" y="58.0" width="12.0" height="20.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="42.0" y="64.0" width="18.0" height="24.0" fill="none" stroke="#7B7569" stroke-width="0.55" stroke-opacity="0.72" />
-      <rect x="64.0" y="64.0" width="16.0" height="18.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="82.0" y="64.0" width="16.0" height="18.0" fill="none" stroke="#7B7569" stroke-width="0.55" stroke-opacity="0.72" />
-      <rect x="64.0" y="84.0" width="34.0" height="10.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="106.0" y="60.0" width="28.0" height="30.0" fill="none" stroke="#7B7569" stroke-width="0.55" stroke-opacity="0.72" />
-      <rect x="142.0" y="60.0" width="18.0" height="16.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="142.0" y="78.0" width="18.0" height="14.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="166.0" y="60.0" width="16.0" height="28.0" fill="none" stroke="#7B7569" stroke-width="0.55" stroke-opacity="0.72" />
-      <rect x="184.0" y="60.0" width="16.0" height="14.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="184.0" y="76.0" width="16.0" height="12.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="204.0" y="60.0" width="18.0" height="28.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="224.0" y="60.0" width="18.0" height="14.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="224.0" y="76.0" width="18.0" height="12.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="8.0" y="84.0" width="14.0" height="24.0" fill="none" stroke="#7B7569" stroke-width="0.55" stroke-opacity="0.72" />
-      <rect x="24.0" y="84.0" width="14.0" height="14.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="24.0" y="100.0" width="14.0" height="16.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="42.0" y="92.0" width="18.0" height="24.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="64.0" y="98.0" width="18.0" height="18.0" fill="none" stroke="#7B7569" stroke-width="0.55" stroke-opacity="0.72" />
-      <rect x="84.0" y="98.0" width="14.0" height="18.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="106.0" y="96.0" width="14.0" height="20.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="122.0" y="96.0" width="16.0" height="20.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="142.0" y="96.0" width="18.0" height="20.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="166.0" y="94.0" width="34.0" height="24.0" fill="none" stroke="#7B7569" stroke-width="0.55" stroke-opacity="0.72" />
-      <rect x="204.0" y="94.0" width="18.0" height="22.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="224.0" y="94.0" width="18.0" height="22.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-      <rect x="69.0" y="29.0" width="8.0" height="12.0" fill="none" stroke="#CBC5B6" stroke-width="0.5" />
-      <rect x="112.0" y="66.0" width="16.0" height="18.0" fill="none" stroke="#CBC5B6" stroke-width="0.5" />
-      <rect x="171.0" y="66.0" width="6.0" height="16.0" fill="none" stroke="#CBC5B6" stroke-width="0.5" />
-      <rect x="47.0" y="70.0" width="8.0" height="12.0" fill="none" stroke="#CBC5B6" stroke-width="0.5" />
-      <rect x="173.0" y="100.0" width="20.0" height="12.0" fill="none" stroke="#CBC5B6" stroke-width="0.5" />
-      <rect x="11.0" y="89.0" width="8.0" height="14.0" fill="none" stroke="#CBC5B6" stroke-width="0.5" />
-      <path d="M -6 128 C 34 122 66 136 104 128 C 142 120 184 134 258 126" fill="none" stroke="#CBC5B6" stroke-width="0.6" stroke-opacity="0.88" />
-      <path d="M -6 137 C 36 131 68 145 106 137 C 144 129 186 143 258 135" fill="none" stroke="#CBC5B6" stroke-width="0.6" stroke-opacity="0.88" />
-      <path d="M -6 146 C 38 140 70 154 110 146 C 148 138 190 152 258 144" fill="none" stroke="#CBC5B6" stroke-width="0.6" stroke-opacity="0.88" />
-      <path d="M -6 156 C 40 150 72 164 112 156 C 150 148 192 162 258 154" fill="none" stroke="#CBC5B6" stroke-width="0.6" stroke-opacity="0.88" />
-      <path d="M -6 166 C 42 161 76 175 116 167 C 154 159 194 171 258 165" fill="none" stroke="#CBC5B6" stroke-width="0.6" stroke-opacity="0.88" />
-      <path d="M -6 177 C 44 173 78 185 120 177 C 160 169 198 181 258 177" fill="none" stroke="#CBC5B6" stroke-width="0.6" stroke-opacity="0.88" />
-      <rect x="106.0" y="60.0" width="28.0" height="30.0" fill="#B8391E" fill-opacity="0.18" stroke="#B8391E" stroke-width="1.2" />
-      <rect x="166.0" y="94.0" width="34.0" height="24.0" fill="#B8391E" fill-opacity="0.14" stroke="#B8391E" stroke-width="1.0" />
-      <path d="M 102 4 L 102 57 L 138 57 L 138 92 L 163 92 L 163 121 L 246 121" fill="none" stroke="#D46A52" stroke-width="1.2" stroke-opacity="0.65" />
-      <path class="tel-trace tel-trace-fast" d="M 102 4 L 102 57 L 138 57 L 138 92 L 163 92 L 163 121 L 246 121" pathLength="100" fill="none" stroke="#B8391E" stroke-width="1.5" stroke-dasharray="18 82" />
-      <rect x="100.75" y="55.75" width="2.5" height="2.5" fill="#B8391E" />
-      <rect x="161.75" y="119.75" width="2.5" height="2.5" fill="#B8391E" />
+      <rect x="6.0" y="6.0" width="16.0" height="12.0" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.92" />
+      <rect x="26.0" y="6.0" width="22.0" height="12.0" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.92" />
+      <rect x="52.0" y="6.0" width="18.0" height="12.0" fill="none" stroke="#7B7569" stroke-width="0.75" stroke-opacity="0.75" />
+      <rect x="74.0" y="6.0" width="14.0" height="18.0" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.92" />
+      <rect x="102.0" y="6.0" width="20.0" height="18.0" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.92" />
+      <rect x="126.0" y="6.0" width="22.0" height="14.0" fill="none" stroke="#7B7569" stroke-width="0.75" stroke-opacity="0.75" />
+      <rect x="152.0" y="6.0" width="18.0" height="22.0" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.92" />
+      <rect x="174.0" y="6.0" width="22.0" height="18.0" fill="none" stroke="#7B7569" stroke-width="0.75" stroke-opacity="0.75" />
+      <rect x="200.0" y="6.0" width="20.0" height="14.0" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.92" />
+      <rect x="224.0" y="6.0" width="20.0" height="22.0" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.92" />
+      <rect x="6.0" y="24.0" width="8.0" height="28.0" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.92" />
+      <rect x="74.0" y="28.0" width="12.0" height="24.0" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.92" />
+      <rect x="102.0" y="28.0" width="24.0" height="18.0" fill="none" stroke="#7B7569" stroke-width="0.75" stroke-opacity="0.75" />
+      <rect x="130.0" y="24.0" width="18.0" height="22.0" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.92" />
+      <rect x="152.0" y="32.0" width="18.0" height="20.0" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.92" />
+      <rect x="174.0" y="28.0" width="22.0" height="24.0" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.92" />
+      <rect x="200.0" y="24.0" width="20.0" height="26.0" fill="none" stroke="#7B7569" stroke-width="0.75" stroke-opacity="0.75" />
+      <rect x="224.0" y="32.0" width="20.0" height="20.0" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.92" />
+      <rect x="6.0" y="58.0" width="20.0" height="22.0" fill="none" stroke="#7B7569" stroke-width="0.75" stroke-opacity="0.75" />
+      <rect x="30.0" y="58.0" width="22.0" height="22.0" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.92" />
+      <rect x="56.0" y="58.0" width="24.0" height="22.0" fill="none" stroke="#7B7569" stroke-width="0.75" stroke-opacity="0.75" />
+      <rect x="102.0" y="50.0" width="46.0" height="14.0" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.92" />
+      <rect x="174.0" y="56.0" width="20.0" height="22.0" fill="none" stroke="#7B7569" stroke-width="0.75" stroke-opacity="0.75" />
+      <rect x="198.0" y="56.0" width="22.0" height="22.0" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.92" />
+      <rect x="224.0" y="56.0" width="20.0" height="22.0" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.92" />
+      <rect x="6.0" y="86.0" width="20.0" height="26.0" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.92" />
+      <rect x="30.0" y="86.0" width="22.0" height="26.0" fill="none" stroke="#7B7569" stroke-width="0.75" stroke-opacity="0.75" />
+      <rect x="56.0" y="86.0" width="24.0" height="26.0" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.92" />
+      <rect x="174.0" y="82.0" width="24.0" height="24.0" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.92" />
+      <rect x="202.0" y="82.0" width="20.0" height="24.0" fill="none" stroke="#7B7569" stroke-width="0.75" stroke-opacity="0.75" />
+      <rect x="226.0" y="82.0" width="18.0" height="24.0" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.92" />
+      <rect x="6.0" y="118.0" width="22.0" height="24.0" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.92" />
+      <rect x="32.0" y="118.0" width="24.0" height="24.0" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.92" />
+      <rect x="60.0" y="118.0" width="24.0" height="24.0" fill="none" stroke="#7B7569" stroke-width="0.75" stroke-opacity="0.75" />
+      <rect x="98.0" y="108.0" width="24.0" height="28.0" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.92" />
+      <rect x="126.0" y="108.0" width="28.0" height="28.0" fill="none" stroke="#7B7569" stroke-width="0.75" stroke-opacity="0.75" />
+      <rect x="236.0" y="112.0" width="10.0" height="30.0" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.92" />
+      <path d="M -6 154 C 36 148 70 162 110 154 C 150 146 192 160 258 152" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.88" />
+      <path d="M -6 164 C 38 158 72 172 114 164 C 154 156 196 170 258 162" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.88" />
+      <path d="M -6 174 C 40 169 76 183 118 175 C 158 167 200 180 258 173" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.88" />
+      <path d="M -6 186 C 44 182 80 194 122 186 C 164 178 204 190 258 185" fill="none" stroke="#CBC5B6" stroke-width="0.75" stroke-opacity="0.88" />
+      <path d="M 4 38 L 90 38 L 90 86 L 166 86 L 166 128 L 248 128" fill="none" stroke="#D46A52" stroke-width="1.2" stroke-opacity="0.68" />
+      <path d="M 44 52 L 44 128 L 166 128 L 166 150 L 248 150" fill="none" stroke="#34624B" stroke-width="1.2" stroke-opacity="0.46" />
+      <path d="M 90 4 L 90 38 L 126 38 L 126 70" fill="none" stroke="#7B7569" stroke-width="1.2" stroke-opacity="0.52" />
+      <path class="tel-trace tel-trace-fast" d="M 4 38 L 90 38 L 90 86 L 166 86 L 166 128 L 248 128" pathLength="100" fill="none" stroke="#B8391E" stroke-width="1.9" stroke-dasharray="16 84" style="animation-delay: 0s;" />
+      <path class="tel-trace tel-trace-mid" d="M 4 38 L 90 38 L 90 86 L 166 86 L 166 128 L 248 128" pathLength="100" fill="none" stroke="#34624B" stroke-width="1.9" stroke-dasharray="12 88" style="animation-delay: -3.4s;" />
+      <path class="tel-trace tel-trace-slow" d="M 44 52 L 44 128 L 166 128 L 166 150 L 248 150" pathLength="100" fill="none" stroke="#B8391E" stroke-width="1.9" stroke-dasharray="14 86" style="animation-delay: -5.8s;" />
+      <rect x="18.0" y="24.0" width="52.0" height="28.0" fill="#ECE8DC" />
+      <rect x="18.0" y="24.0" width="52.0" height="28.0" fill="#34624B" fill-opacity="0.18" stroke="#34624B" stroke-width="1.35" />
+      <text x="44.0" y="41.5" text-anchor="middle" class="t-mono" font-size="9.5" font-weight="700" fill="#34624B">CQL</text>
+      <rect x="100.0" y="70.0" width="54.0" height="32.0" fill="#ECE8DC" />
+      <rect x="100.0" y="70.0" width="54.0" height="32.0" fill="#B8391E" fill-opacity="0.20" stroke="#B8391E" stroke-width="1.45" />
+      <text x="127.0" y="89.5" text-anchor="middle" class="t-mono" font-size="9.5" font-weight="700" fill="#B8391E">SKILL</text>
+      <rect x="178.0" y="114.0" width="54.0" height="28.0" fill="#ECE8DC" />
+      <rect x="178.0" y="114.0" width="54.0" height="28.0" fill="#B8391E" fill-opacity="0.15" stroke="#B8391E" stroke-width="1.3" />
+      <rect x="181.5" y="117.5" width="47.0" height="21.0" fill="none" stroke="#34624B" stroke-width="0.85" />
+      <text x="205.0" y="131.5" text-anchor="middle" class="t-mono" font-size="9.5" font-weight="700" fill="#1A1916">SOC</text>
+      <circle class="tel-gate-pulse" cx="90.0" cy="38.0" r="6.0" fill="none" stroke="#34624B" stroke-width="0.95" style="animation-delay: 0s;" />
+      <rect x="87.8" y="35.8" width="4.4" height="4.4" fill="#ECE8DC" stroke="#34624B" stroke-width="1.15" />
+      <circle class="tel-gate-pulse" cx="90.0" cy="86.0" r="6.0" fill="none" stroke="#B8391E" stroke-width="0.95" style="animation-delay: -2.1s;" />
+      <rect x="87.8" y="83.8" width="4.4" height="4.4" fill="#ECE8DC" stroke="#B8391E" stroke-width="1.15" />
+      <circle class="tel-gate-pulse" cx="166.0" cy="86.0" r="6.0" fill="none" stroke="#B8391E" stroke-width="0.95" style="animation-delay: -4.2s;" />
+      <rect x="163.8" y="83.8" width="4.4" height="4.4" fill="#ECE8DC" stroke="#B8391E" stroke-width="1.15" />
+      <circle class="tel-gate-pulse" cx="166.0" cy="128.0" r="6.0" fill="none" stroke="#34624B" stroke-width="0.95" style="animation-delay: -1.3s;" />
+      <rect x="163.8" y="125.8" width="4.4" height="4.4" fill="#ECE8DC" stroke="#34624B" stroke-width="1.15" />
     </g>
-    <rect x="294.0" y="24" width="252.0" height="182" rx="0" fill="none" stroke="#D5D0C2" stroke-width="0.75" />
-    <rect x="295.2" y="220.8" width="5.5" height="5.5" fill="#1A1916" />
-    <text x="307.0" y="227" class="t-mono" font-size="11.5" font-weight="500" fill="#1A1916">Agentic AI</text>
-    <text x="546.0" y="227" text-anchor="end" class="t-mono tel-num" font-size="16" font-weight="600" fill="#1A1916">67</text>
-    <text x="294.0" y="243" class="t-mono" font-size="9" fill="#736E63">public commits · 49 in 12m</text>
+    <rect x="294.0" y="24" width="252.0" height="196" rx="0" fill="none" stroke="#D5D0C2" stroke-width="0.85" />
+    <rect x="295.8" y="236.2" width="6.5" height="6.5" fill="#1A1916" />
+    <text x="309.0" y="244" class="t-mono" font-size="13" font-weight="700" fill="#1A1916">Agentic AI</text>
+    <text x="546.0" y="244" text-anchor="end" class="t-mono tel-num" font-size="20" font-weight="700" fill="#1A1916">67</text>
+    <text x="294.0" y="262" class="t-mono" font-size="10.5" fill="#736E63">public commits · 49 in 12m</text>
   </g>
-  <g aria-label="Applied ML cartographic plate">
-    <rect x="564.0" y="24" width="252.0" height="182" rx="0" fill="#ECE8DC" stroke="#D5D0C2" stroke-width="0.75" />
+  <g aria-label="ConvNet ML schematic plate">
+    <rect x="564.0" y="24" width="252.0" height="196" rx="0" fill="#ECE8DC" stroke="#D5D0C2" stroke-width="0.85" />
     <g transform="translate(564.0, 24)" clip-path="url(#tel-clip-2-light)">
-      <g transform="rotate(-6 126 86)">
-        <rect x="6.0" y="10.0" width="16.0" height="16.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-        <rect x="24.0" y="10.0" width="14.0" height="16.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-        <rect x="42.0" y="10.0" width="22.0" height="10.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-        <rect x="42.0" y="22.0" width="22.0" height="8.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-        <rect x="68.0" y="10.0" width="16.0" height="18.0" fill="none" stroke="#7B7569" stroke-width="0.55" stroke-opacity="0.7" />
-        <rect x="86.0" y="10.0" width="18.0" height="18.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-        <rect x="110.0" y="10.0" width="14.0" height="18.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-        <rect x="126.0" y="10.0" width="14.0" height="18.0" fill="none" stroke="#7B7569" stroke-width="0.55" stroke-opacity="0.7" />
-        <rect x="144.0" y="10.0" width="24.0" height="10.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-        <rect x="144.0" y="22.0" width="24.0" height="8.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-        <rect x="172.0" y="10.0" width="18.0" height="18.0" fill="none" stroke="#7B7569" stroke-width="0.55" stroke-opacity="0.7" />
-        <rect x="192.0" y="10.0" width="16.0" height="18.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-        <rect x="212.0" y="10.0" width="26.0" height="18.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-        <rect x="6.0" y="34.0" width="20.0" height="22.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-        <rect x="28.0" y="34.0" width="10.0" height="22.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-        <rect x="42.0" y="34.0" width="22.0" height="12.0" fill="none" stroke="#7B7569" stroke-width="0.55" stroke-opacity="0.7" />
-        <rect x="42.0" y="48.0" width="22.0" height="10.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-        <rect x="68.0" y="34.0" width="18.0" height="22.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-        <rect x="88.0" y="34.0" width="16.0" height="22.0" fill="none" stroke="#7B7569" stroke-width="0.55" stroke-opacity="0.7" />
-        <rect x="110.0" y="34.0" width="16.0" height="24.0" fill="none" stroke="#7B7569" stroke-width="0.55" stroke-opacity="0.7" />
-        <rect x="128.0" y="34.0" width="12.0" height="24.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-        <rect x="144.0" y="34.0" width="24.0" height="22.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-        <rect x="172.0" y="34.0" width="16.0" height="12.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-        <rect x="172.0" y="48.0" width="16.0" height="10.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-        <rect x="190.0" y="34.0" width="18.0" height="22.0" fill="none" stroke="#7B7569" stroke-width="0.55" stroke-opacity="0.7" />
-        <rect x="212.0" y="34.0" width="26.0" height="22.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-        <rect x="6.0" y="62.0" width="14.0" height="20.0" fill="none" stroke="#7B7569" stroke-width="0.55" stroke-opacity="0.7" />
-        <rect x="22.0" y="62.0" width="16.0" height="20.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-        <rect x="42.0" y="62.0" width="22.0" height="20.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-        <rect x="68.0" y="62.0" width="16.0" height="10.0" fill="none" stroke="#7B7569" stroke-width="0.55" stroke-opacity="0.7" />
-        <rect x="68.0" y="74.0" width="16.0" height="10.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-        <rect x="86.0" y="62.0" width="18.0" height="22.0" fill="none" stroke="#7B7569" stroke-width="0.55" stroke-opacity="0.7" />
-        <rect x="110.0" y="64.0" width="14.0" height="20.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-        <rect x="126.0" y="64.0" width="14.0" height="20.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-        <rect x="144.0" y="62.0" width="24.0" height="22.0" fill="none" stroke="#7B7569" stroke-width="0.55" stroke-opacity="0.7" />
-        <rect x="172.0" y="62.0" width="18.0" height="20.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-        <rect x="192.0" y="62.0" width="16.0" height="20.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-        <rect x="212.0" y="62.0" width="26.0" height="20.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-        <rect x="6.0" y="88.0" width="18.0" height="22.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-        <rect x="26.0" y="88.0" width="12.0" height="22.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-        <rect x="42.0" y="88.0" width="22.0" height="22.0" fill="none" stroke="#7B7569" stroke-width="0.55" stroke-opacity="0.7" />
-        <rect x="68.0" y="88.0" width="18.0" height="22.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-        <rect x="88.0" y="88.0" width="16.0" height="22.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-        <rect x="110.0" y="90.0" width="16.0" height="20.0" fill="none" stroke="#7B7569" stroke-width="0.55" stroke-opacity="0.7" />
-        <rect x="128.0" y="90.0" width="12.0" height="20.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
-        <rect x="144.0" y="90.0" width="24.0" height="20.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" stroke-opacity="0.95" />
+      <rect x="27.0" y="41.0" width="13.0" height="13.0" fill="#B0AA9B" fill-opacity="0.42" />
+      <rect x="53.0" y="28.0" width="13.0" height="13.0" fill="#D46A52" fill-opacity="0.30" />
+      <rect x="66.0" y="41.0" width="13.0" height="13.0" fill="#B8391E" fill-opacity="0.24" />
+      <rect x="53.0" y="67.0" width="13.0" height="13.0" fill="#B8391E" fill-opacity="0.24" />
+      <rect x="40.0" y="80.0" width="13.0" height="13.0" fill="#B0AA9B" fill-opacity="0.42" />
+      <path d="M 27.0 28.0 L 27.0 106.0 M 14.0 41.0 L 92.0 41.0 M 40.0 28.0 L 40.0 106.0 M 14.0 54.0 L 92.0 54.0 M 53.0 28.0 L 53.0 106.0 M 14.0 67.0 L 92.0 67.0 M 66.0 28.0 L 66.0 106.0 M 14.0 80.0 L 92.0 80.0 M 79.0 28.0 L 79.0 106.0 M 14.0 93.0 L 92.0 93.0" fill="none" stroke="#7B7569" stroke-width="0.7" stroke-opacity="0.72" />
+      <rect x="14.0" y="28.0" width="78.0" height="78.0" fill="none" stroke="#22201C" stroke-width="0.95" />
+      <g class="tel-cnn-kernel">
+        <rect x="14.0" y="28.0" width="26.0" height="26.0" fill="#B8391E" fill-opacity="0.22" stroke="#B8391E" stroke-width="1.8" />
+        <path d="M 27.0 28.0 L 27.0 54.0 M 14.0 41.0 L 40.0 41.0" fill="none" stroke="#B8391E" stroke-width="0.65" stroke-opacity="0.6" />
+        <path d="M 11.5 28.0 L 14.0 28.0 L 14.0 25.5 M 42.5 28.0 L 40.0 28.0 L 40.0 25.5 M 42.5 54.0 L 40.0 54.0 L 40.0 56.5 M 11.5 54.0 L 14.0 54.0 L 14.0 56.5" fill="none" stroke="#B8391E" stroke-width="1.1" />
       </g>
-      <path d="M -8 124 L 114 134 Q 146 136 170 114 L 220 64 L 258 42" fill="none" stroke="#CBC5B6" stroke-width="0.6" stroke-opacity="0.9" />
-      <path d="M -8 133 L 118 143 Q 152 145 178 122 L 228 72 L 260 54" fill="none" stroke="#CBC5B6" stroke-width="0.6" stroke-opacity="0.9" />
-      <path d="M -8 142 L 124 152 Q 158 154 186 130 L 236 80 L 260 64" fill="none" stroke="#CBC5B6" stroke-width="0.6" stroke-opacity="0.9" />
-      <path d="M -8 152 L 130 162 Q 164 164 194 140 L 244 90 L 260 76" fill="none" stroke="#CBC5B6" stroke-width="0.6" stroke-opacity="0.9" />
-      <path d="M -8 163 L 136 173 Q 170 175 202 150 L 252 102 L 260 92" fill="none" stroke="#CBC5B6" stroke-width="0.6" stroke-opacity="0.9" />
-      <path d="M 60 184 L 146 181 Q 180 179 212 156 L 258 114" fill="none" stroke="#CBC5B6" stroke-width="0.6" stroke-opacity="0.9" />
-      <path d="M 46 48 Q 92 26 126 48 T 192 50" fill="none" stroke="#7B7569" stroke-width="0.55" stroke-opacity="0.5" stroke-dasharray="2 3" />
-      <path d="M 24 78 Q 76 62 126 80 T 174 114" fill="none" stroke="#7B7569" stroke-width="0.55" stroke-opacity="0.5" stroke-dasharray="2 3" />
-      <path d="M 86 24 Q 134 52 156 106" fill="none" stroke="#7B7569" stroke-width="0.55" stroke-opacity="0.5" stroke-dasharray="2 3" />
-      <g class="tel-ml-cluster">
-        <line x1="158" y1="104" x2="122" y2="80" stroke="#D46A52" stroke-width="0.85" />
-        <line x1="158" y1="104" x2="196" y2="76" stroke="#D46A52" stroke-width="0.85" />
-        <line x1="158" y1="104" x2="174" y2="140" stroke="#D46A52" stroke-width="0.85" />
-      </g>
-      <polygon points="150,94 164,92 166,106 152,108" fill="#B8391E" fill-opacity="0.22" stroke="#B8391E" stroke-width="1.15" />
-      <polygon points="168,102 178,101 179,111 169,112" fill="#B8391E" fill-opacity="0.18" stroke="#B8391E" stroke-width="1.0" />
-      <circle class="tel-beacon" cx="158" cy="100" r="10.5" fill="none" stroke="#B8391E" stroke-width="0.85" />
-      <circle cx="122" cy="80" r="1.8" fill="#3A5F87" />
-      <circle cx="196" cy="76" r="1.8" fill="#3A5F87" />
-      <circle cx="174" cy="140" r="1.8" fill="#3A5F87" />
+      <path d="M 92 41 L 118 46 L 138 56 L 154 68" fill="none" stroke="#7B7569" stroke-width="0.65" stroke-dasharray="2 3" stroke-opacity="0.62" />
+      <path class="tel-trace tel-trace-fast" d="M 92 41 L 118 46 L 138 56 L 154 68" pathLength="100" fill="none" stroke="#B8391E" stroke-width="1.4" stroke-dasharray="18 82" style="animation-delay: 0s;" />
+      <path d="M 92 67 L 122 72 L 144 82 L 160 92" fill="none" stroke="#7B7569" stroke-width="0.65" stroke-dasharray="2 3" stroke-opacity="0.62" />
+      <path class="tel-trace tel-trace-mid" d="M 92 67 L 122 72 L 144 82 L 160 92" pathLength="100" fill="none" stroke="#B8391E" stroke-width="1.4" stroke-dasharray="18 82" style="animation-delay: -2.6s;" />
+      <path d="M 92 93 L 118 96 L 140 104 L 156 112" fill="none" stroke="#7B7569" stroke-width="0.65" stroke-dasharray="2 3" stroke-opacity="0.62" />
+      <path class="tel-trace tel-trace-fast" d="M 92 93 L 118 96 L 140 104 L 156 112" pathLength="100" fill="none" stroke="#B8391E" stroke-width="1.4" stroke-dasharray="18 82" style="animation-delay: -4.1s;" />
+      <polygon points="112.0,28.0 144.0,42.0 144.0,102.0 112.0,88.0" fill="#ECE8DC" fill-opacity="0.92" stroke="#22201C" stroke-width="0.9" />
+      <path d="M 122.7 32.7 L 122.7 92.7 M 112.0 48.0 L 144.0 62.0 M 133.3 37.3 L 133.3 97.3 M 112.0 68.0 L 144.0 82.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" />
+      <polygon points="128.0,40.0 160.0,54.0 160.0,114.0 128.0,100.0" fill="#ECE8DC" fill-opacity="0.92" stroke="#22201C" stroke-width="0.9" />
+      <path d="M 138.7 44.7 L 138.7 104.7 M 128.0 60.0 L 160.0 74.0 M 149.3 49.3 L 149.3 109.3 M 128.0 80.0 L 160.0 94.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" />
+      <polygon class="tel-cnn-act" points="138.7,44.7 149.3,49.3 149.3,69.3 138.7,64.7" fill="#B8391E" fill-opacity="0.55" stroke="#B8391E" stroke-width="0.85" />
+      <polygon points="144.0,52.0 176.0,66.0 176.0,126.0 144.0,112.0" fill="#ECE8DC" fill-opacity="0.92" stroke="#22201C" stroke-width="0.9" />
+      <path d="M 154.7 56.7 L 154.7 116.7 M 144.0 72.0 L 176.0 86.0 M 165.3 61.3 L 165.3 121.3 M 144.0 92.0 L 176.0 106.0" fill="none" stroke="#CBC5B6" stroke-width="0.55" />
+      <polygon class="tel-cnn-act" points="154.7,76.7 165.3,81.3 165.3,101.3 154.7,96.7" fill="#B8391E" fill-opacity="0.60" stroke="#B8391E" stroke-width="0.9" style="animation-delay: -2.4s;" />
+      <path d="M 176.0 66.0 L 212.0 42.0 M 176.0 66.0 L 212.0 68.0 M 176.0 66.0 L 212.0 94.0 M 176.0 66.0 L 212.0 120.0 M 176.0 86.0 L 212.0 42.0 M 176.0 86.0 L 212.0 68.0 M 176.0 86.0 L 212.0 94.0 M 176.0 86.0 L 212.0 120.0 M 176.0 106.0 L 212.0 42.0 M 176.0 106.0 L 212.0 68.0 M 176.0 106.0 L 212.0 94.0 M 176.0 106.0 L 212.0 120.0 M 176.0 126.0 L 212.0 42.0 M 176.0 126.0 L 212.0 68.0 M 176.0 126.0 L 212.0 94.0 M 176.0 126.0 L 212.0 120.0" fill="none" stroke="#7B7569" stroke-width="0.65" stroke-opacity="0.55" />
+      <path class="tel-trace tel-trace-fast" d="M 176.0 66.0 L 211.5 42.0" pathLength="100" fill="none" stroke="#B8391E" stroke-width="1.65" stroke-dasharray="24 76" style="animation-delay: -1.0s;" />
+      <path class="tel-trace tel-trace-mid" d="M 176.0 106.0 L 211.5 42.0" pathLength="100" fill="none" stroke="#B8391E" stroke-width="1.65" stroke-dasharray="24 76" style="animation-delay: -4.2s;" />
+      <circle class="tel-beacon" cx="218.0" cy="42.0" r="11.5" fill="none" stroke="#B8391E" stroke-width="1.0" />
+      <circle cx="218.0" cy="42.0" r="6.5" fill="#B8391E" fill-opacity="0.22" stroke="#B8391E" stroke-width="1.4" />
+      <circle cx="218.0" cy="42.0" r="2.0" fill="#B8391E" />
+      <circle cx="218.0" cy="68.0" r="5.5" fill="#ECE8DC" stroke="#22201C" stroke-width="1.0" />
+      <circle cx="218.0" cy="68.0" r="1.4" fill="#7B7569" />
+      <circle cx="218.0" cy="94.0" r="5.5" fill="#ECE8DC" stroke="#22201C" stroke-width="1.0" />
+      <circle cx="218.0" cy="94.0" r="1.4" fill="#7B7569" />
+      <circle cx="218.0" cy="120.0" r="5.5" fill="#ECE8DC" stroke="#22201C" stroke-width="1.0" />
+      <circle cx="218.0" cy="120.0" r="1.4" fill="#7B7569" />
+      <line x1="14" y1="142" x2="238" y2="142" stroke="#D5D0C2" stroke-width="0.6" />
+      <path d="M 14.0 139.5 L 14.0 144.5 M 92.0 139.5 L 92.0 144.5 M 112.0 139.5 L 112.0 144.5 M 176.0 139.5 L 176.0 144.5 M 196.0 139.5 L 196.0 144.5 M 238.0 139.5 L 238.0 144.5" fill="none" stroke="#B0AA9B" stroke-width="0.65" />
+      <text x="53.0" y="158.0" text-anchor="middle" class="t-mono" font-size="9.5" font-weight="600" fill="#4A463E">IN 6×6</text>
+      <text x="144.0" y="158.0" text-anchor="middle" class="t-mono" font-size="9.5" font-weight="600" fill="#4A463E">CONV2D</text>
+      <text x="216.0" y="158.0" text-anchor="middle" class="t-mono" font-size="9.5" font-weight="700" fill="#B8391E">p=.94</text>
+      <text x="53.0" y="178.0" text-anchor="middle" class="t-mono" font-size="9.5" font-weight="400" fill="#7D786C">2×2 K</text>
+      <text x="144.0" y="178.0" text-anchor="middle" class="t-mono" font-size="9.5" font-weight="400" fill="#7D786C">POOL</text>
+      <text x="216.0" y="178.0" text-anchor="middle" class="t-mono" font-size="9.5" font-weight="600" fill="#B8391E">ANOM</text>
     </g>
-    <rect x="564.0" y="24" width="252.0" height="182" rx="0" fill="none" stroke="#D5D0C2" stroke-width="0.75" />
-    <circle cx="568.0" cy="223.5" r="3.0" fill="#3A5F87" />
-    <text x="577.0" y="227" class="t-mono" font-size="11.5" font-weight="500" fill="#1A1916">Applied ML</text>
-    <text x="816.0" y="227" text-anchor="end" class="t-mono tel-num" font-size="16" font-weight="600" fill="#1A1916">2</text>
-    <text x="564.0" y="243" class="t-mono" font-size="9" fill="#736E63">published studies · 5 ★ KB</text>
+    <rect x="564.0" y="24" width="252.0" height="196" rx="0" fill="none" stroke="#D5D0C2" stroke-width="0.85" />
+    <circle cx="569.0" cy="239.5" r="3.5" fill="#3A5F87" />
+    <text x="579.0" y="244" class="t-mono" font-size="13" font-weight="700" fill="#1A1916">ConvNet ML</text>
+    <text x="816.0" y="244" text-anchor="end" class="t-mono tel-num" font-size="20" font-weight="700" fill="#1A1916">2</text>
+    <text x="564.0" y="262" class="t-mono" font-size="10.5" fill="#736E63">published studies · 5 ★ KB</text>
   </g>
   <g aria-label="Telemetry ruler">
-    <line x1="24" y1="262" x2="816" y2="262" stroke="#D5D0C2" stroke-width="0.75" />
-    <text x="24" y="280" class="t-mono" font-size="8.5" letter-spacing="1.2" fill="#736E63">12M CADENCE</text>
-    <text x="114" y="280" class="t-mono tel-num" font-size="8.5" letter-spacing="0.9" fill="#B8391E">PEAK 45/MO</text>
-    <line x1="24" y1="302" x2="216" y2="302" stroke="#D5D0C2" stroke-width="0.6" />
-    <rect class="tel-stem" x="24.0" y="286.00" width="2.0" height="16.00" fill="#B8391E" style="animation-delay: 0.000s;" />
-    <rect class="tel-stem" x="40.0" y="299.50" width="2.0" height="2.50" fill="#B0AA9B" style="animation-delay: 0.025s;" />
-    <rect class="tel-stem" x="56.0" y="299.50" width="2.0" height="2.50" fill="#B0AA9B" style="animation-delay: 0.050s;" />
-    <rect class="tel-stem" x="72.0" y="299.50" width="2.0" height="2.50" fill="#B0AA9B" style="animation-delay: 0.075s;" />
-    <rect class="tel-stem" x="88.0" y="299.50" width="2.0" height="2.50" fill="#B0AA9B" style="animation-delay: 0.100s;" />
-    <rect class="tel-stem" x="104.0" y="299.50" width="2.0" height="2.50" fill="#B0AA9B" style="animation-delay: 0.125s;" />
-    <rect class="tel-stem" x="120.0" y="299.50" width="2.0" height="2.50" fill="#B0AA9B" style="animation-delay: 0.150s;" />
-    <rect class="tel-stem" x="136.0" y="299.50" width="2.0" height="2.50" fill="#B0AA9B" style="animation-delay: 0.175s;" />
-    <rect class="tel-stem" x="152.0" y="298.50" width="2.0" height="3.50" fill="#1A1916" style="animation-delay: 0.200s;" />
-    <rect class="tel-stem" x="168.0" y="299.50" width="2.0" height="2.50" fill="#B0AA9B" style="animation-delay: 0.225s;" />
-    <rect class="tel-stem" x="184.0" y="299.50" width="2.0" height="2.50" fill="#B0AA9B" style="animation-delay: 0.250s;" />
-    <rect class="tel-stem" x="200.0" y="298.50" width="2.0" height="3.50" fill="#1A1916" style="animation-delay: 0.275s;" />
-    <text x="816" y="282" text-anchor="end" class="t-mono" font-size="9" letter-spacing="1.0" fill="#4A463E">CROWDSTRIKE LATAM SPEAKER · AUG 2025</text>
-    <circle class="tel-live-dot" cx="597.6" cy="296.0" r="2.0" fill="#34624B" />
-    <text x="816" y="299" text-anchor="end" class="t-mono tel-num" font-size="8.5" fill="#736E63">LIVE · 2026-12-05 · 4 REPOS · 9 FOLLOWERS</text>
+    <line x1="24" y1="280" x2="816" y2="280" stroke="#D5D0C2" stroke-width="0.8" />
+    <text x="24" y="302" class="t-mono" font-size="10" letter-spacing="1.1" fill="#736E63">12M CADENCE</text>
+    <text x="116" y="302" class="t-mono tel-num" font-size="10" letter-spacing="0.8" fill="#B8391E">PEAK 45/MO</text>
+    <line x1="24" y1="332" x2="226" y2="332" stroke="#D5D0C2" stroke-width="0.65" />
+    <rect class="tel-stem" x="24.0" y="314.00" width="2.5" height="18.00" fill="#B8391E" style="animation-delay: 0.000s;" />
+    <rect class="tel-stem" x="42.0" y="329.50" width="2.5" height="2.50" fill="#B0AA9B" style="animation-delay: 0.030s;" />
+    <rect class="tel-stem" x="60.0" y="329.50" width="2.5" height="2.50" fill="#B0AA9B" style="animation-delay: 0.060s;" />
+    <rect class="tel-stem" x="78.0" y="329.50" width="2.5" height="2.50" fill="#B0AA9B" style="animation-delay: 0.090s;" />
+    <rect class="tel-stem" x="96.0" y="329.50" width="2.5" height="2.50" fill="#B0AA9B" style="animation-delay: 0.120s;" />
+    <rect class="tel-stem" x="114.0" y="329.50" width="2.5" height="2.50" fill="#B0AA9B" style="animation-delay: 0.150s;" />
+    <rect class="tel-stem" x="132.0" y="329.50" width="2.5" height="2.50" fill="#B0AA9B" style="animation-delay: 0.180s;" />
+    <rect class="tel-stem" x="150.0" y="329.50" width="2.5" height="2.50" fill="#B0AA9B" style="animation-delay: 0.210s;" />
+    <rect class="tel-stem" x="168.0" y="328.50" width="2.5" height="3.50" fill="#1A1916" style="animation-delay: 0.240s;" />
+    <rect class="tel-stem" x="186.0" y="329.50" width="2.5" height="2.50" fill="#B0AA9B" style="animation-delay: 0.270s;" />
+    <rect class="tel-stem" x="204.0" y="329.50" width="2.5" height="2.50" fill="#B0AA9B" style="animation-delay: 0.300s;" />
+    <rect class="tel-stem" x="222.0" y="328.50" width="2.5" height="3.50" fill="#1A1916" style="animation-delay: 0.330s;" />
+    <text x="816" y="304" text-anchor="end" class="t-mono" font-size="10.5" letter-spacing="0.9" fill="#4A463E">CROWDSTRIKE LATAM SPEAKER · AUG 2025</text>
+    <circle class="tel-live-dot" cx="559.2" cy="324.5" r="2.25" fill="#34624B" />
+    <text x="816" y="328" text-anchor="end" class="t-mono tel-num" font-size="10" fill="#736E63">LIVE · 2026-12-05 · 4 REPOS · 9 FOLLOWERS</text>
   </g>
 </svg>

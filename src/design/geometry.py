@@ -12,10 +12,10 @@ class CanvasSpec:
 
 
 CANVAS_SPECS: dict[str, CanvasSpec] = {
-    "hero": CanvasSpec(width=840, height=396, outer_radius=0, padding=24),
-    "telemetry": CanvasSpec(width=840, height=324, outer_radius=0, padding=24),
-    "index": CanvasSpec(width=840, height=318, outer_radius=0, padding=24),
-    "footer": CanvasSpec(width=840, height=54, outer_radius=0, padding=24),
+    "hero": CanvasSpec(width=840, height=416, outer_radius=0, padding=24),
+    "telemetry": CanvasSpec(width=840, height=356, outer_radius=0, padding=24),
+    "index": CanvasSpec(width=840, height=364, outer_radius=0, padding=24),
+    "footer": CanvasSpec(width=840, height=60, outer_radius=0, padding=24),
 }
 
 

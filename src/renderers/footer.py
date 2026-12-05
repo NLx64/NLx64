@@ -39,16 +39,16 @@ def render_footer(profile: ProfileData, theme: ThemeName) -> str:
         "AI-DRIVEN DEFENSE\u00a0\u00a0·\u00a0\u00a0"
         "DETERMINISTICALLY VERIFIED"
     )
-    diamond_points = "408.0,14.2 411.8,18.0 408.0,21.8 404.2,18.0"
+    diamond_points = "406.5,14.2 410.3,18.0 406.5,21.8 402.7,18.0"
 
     body = "\n".join(
         [
             plate_backdrop(spec, palette),
             registration_marks(spec, palette, inset=10, radius=2.0, arm=4.0),
             '  <g aria-hidden="true">',
-            f'    <line x1="48" y1="18" x2="392" y2="18" '
+            f'    <line x1="48" y1="18" x2="390" y2="18" '
             f'stroke="{palette.rule_subtle}" stroke-width="0.7" />',
-            f'    <line x1="448" y1="18" x2="792" y2="18" '
+            f'    <line x1="450" y1="18" x2="792" y2="18" '
             f'stroke="{palette.rule_subtle}" stroke-width="0.7" />',
             f'    <line x1="48" y1="15.5" x2="48" y2="20.5" '
             f'stroke="{palette.rule_strong}" stroke-width="0.7" />',
@@ -57,13 +57,13 @@ def render_footer(profile: ProfileData, theme: ThemeName) -> str:
             "  </g>",
             '  <g class="benihime-monogram" aria-label="Benihime Monogram">',
             f'    <polygon points="{diamond_points}" fill="none" '
-            f'stroke="{palette.signal_vermilion}" stroke-width="0.9" />',
-            f'    <circle cx="408.0" cy="18.0" r="1.1" fill="{palette.signal_vermilion}" />',
-            f'    <text x="417.0" y="21.0" class="t-mono" font-size="8.5" '
+            f'stroke="{palette.signal_vermilion}" stroke-width="0.95" />',
+            f'    <circle cx="406.5" cy="18.0" r="1.2" fill="{palette.signal_vermilion}" />',
+            f'    <text x="415.5" y="21.4" class="t-mono" font-size="10" '
             f'letter-spacing="1.0" fill="{palette.signal_vermilion}">紅姫</text>',
             "  </g>",
-            f'  <text x="420" y="39" text-anchor="middle" class="t-mono" '
-            f'font-size="9" letter-spacing="1.6" '
+            f'  <text x="420" y="42" text-anchor="middle" class="t-mono" '
+            f'font-size="10" letter-spacing="1.4" '
             f'fill="{palette.ink_muted}">{esc(colophon)}</text>',
         ]
     )

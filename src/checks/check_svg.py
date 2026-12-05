@@ -6,8 +6,9 @@ import xml.etree.ElementTree as ET
 from src.design.geometry import CANVAS_SPECS
 from src.shared.paths import ASSETS_DIR, REPO_ROOT, SVG_MODULES
 
-MAX_SVG_BYTES = 45_000
+MAX_SVG_BYTES = 55_000
 MIN_INFINITE_DURATION_SECONDS = 6.0
+MIN_MOBILE_FONT_SIZE = 9.5
 DRAFTING_PLATE_MIN_WIDTH = 800.0
 
 ALLOWED_XMLNS_RE = re.compile(
@@ -189,6 +190,19 @@ def _check_single_svg(mod: str, theme: str) -> list[str]:
                             f"<rect width='{raw_width}' {corner_attr}='{elem.attrib.get(corner_attr)}'> "
                             "must use sharp architectural corners (rx=0, ry=0)"
                         )
+        # Mobile Typography Floor Check: unreadable below 9.5px when 840px SVG scales to 390px
+        if local in ("text", "tspan") and "font-size" in elem.attrib:
+            raw_fs = elem.attrib.get("font-size")
+            fs_val = _parse_svg_length(raw_fs)
+            if fs_val is not None and fs_val < MIN_MOBILE_FONT_SIZE:
+                snippet = "".join(elem.itertext()).strip().replace("\n", " ")[:40]
+                label = f" ({snippet!r})" if snippet else ""
+                violations.append(
+                    f"{rel}: mobile typography floor violated on <{local}>{label}: "
+                    f"font-size='{raw_fs}' ({fs_val:g}px < {MIN_MOBILE_FONT_SIZE}px); "
+                    "text below 9.5px becomes unreadable when GitHub Mobile scales an "
+                    "840px SVG down to 390px"
+                )
 
     if RAW_EVENT_ATTR_RE.search(content):
         if not any("event handler attribute" in v for v in violations):

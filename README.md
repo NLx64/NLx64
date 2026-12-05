@@ -2,7 +2,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/hero-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="./assets/hero-light.svg" />
-    <img alt="Nathan Ferreira (NLx64) — Automating the boring stuff, so analysts can focus on the interesting threats." src="./assets/hero-dark.svg" width="840" height="396" />
+    <img alt="Nathan Ferreira (NLx64) — Automating the boring stuff, so analysts can focus on the interesting threats." src="./assets/hero-dark.svg" width="840" height="416" />
   </picture>
 </p>
 
@@ -14,7 +14,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/telemetry-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="./assets/telemetry-light.svg" />
-    <img alt="NLx64 cartographic telemetry triptych and 12-month public cadence" src="./assets/telemetry-dark.svg" width="840" height="324" />
+    <img alt="NLx64 cartographic telemetry triptych and 12-month public cadence" src="./assets/telemetry-dark.svg" width="840" height="356" />
   </picture>
 </p>
 
@@ -22,7 +22,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/index-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="./assets/index-light.svg" />
-    <img alt="NLx64 selected work, research publications, and technical scope" src="./assets/index-dark.svg" width="840" height="318" />
+    <img alt="NLx64 selected work, research publications, and technical scope" src="./assets/index-dark.svg" width="840" height="364" />
   </picture>
 </p>
 
@@ -38,7 +38,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/footer-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="./assets/footer-light.svg" />
-    <img alt="NLx64 architectural colophon footer" src="./assets/footer-dark.svg" width="840" height="54" />
+    <img alt="NLx64 architectural colophon footer" src="./assets/footer-dark.svg" width="840" height="60" />
   </picture>
 </p>
 

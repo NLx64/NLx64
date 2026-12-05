@@ -13,6 +13,11 @@ from playwright.sync_api import sync_playwright
 from src.shared.paths import ARTIFACTS_DIR, README_PATH, REPO_ROOT, SVG_MODULES
 
 VIEWPORT = {"width": 960, "height": 1400}
+MOBILE_VIEWPORT = {"width": 390, "height": 844}
+MOBILE_DEVICE_SCALE_FACTOR = 3
+MOBILE_MIN_IMG_WIDTH = 340
+MOBILE_MAX_IMG_WIDTH = 390
+MOBILE_MAX_ASPECT_DELTA = 0.08
 
 CLS_INIT_SCRIPT = """
 (() => {
@@ -34,16 +39,21 @@ CLS_INIT_SCRIPT = """
 
 DOM_INSPECT_SCRIPT = """
 () => {
-  const imgs = Array.from(document.querySelectorAll('img')).map((img) => ({
-    alt: img.alt || '',
-    src: img.getAttribute('src') || '',
-    currentSrc: img.currentSrc || '',
-    complete: img.complete,
-    naturalWidth: img.naturalWidth,
-    naturalHeight: img.naturalHeight,
-    clientWidth: img.clientWidth,
-    clientHeight: img.clientHeight,
-  }));
+  const imgs = Array.from(document.querySelectorAll('img')).map((img) => {
+    const rect = img.getBoundingClientRect();
+    return {
+      alt: img.alt || '',
+      src: img.getAttribute('src') || '',
+      currentSrc: img.currentSrc || '',
+      complete: img.complete,
+      naturalWidth: img.naturalWidth,
+      naturalHeight: img.naturalHeight,
+      clientWidth: img.clientWidth,
+      clientHeight: img.clientHeight,
+      rectWidth: rect.width,
+      rectHeight: rect.height,
+    };
+  });
   return {
     imgs,
     scrollWidth: document.documentElement.scrollWidth,
@@ -138,20 +148,27 @@ def _build_preview_html(readme_text: str) -> str:
     a:hover {{
       text-decoration: underline;
     }}
-    .markdown-body {{
+    main {{
       max-width: 896px;
       margin: 0 auto;
       padding: 32px;
       box-sizing: border-box;
+      word-wrap: break-word;
     }}
     picture {{
-      display: inline-block;
+      display: block;
       max-width: 100%;
     }}
     img {{
       max-width: 100%;
       height: auto;
       display: block;
+      margin: 0 auto;
+    }}
+    @media (max-width: 500px) {{
+      main {{
+        padding: 14px 12px;
+      }}
     }}
     p {{
       margin: 0 0 12px 0;
@@ -193,9 +210,9 @@ def _build_preview_html(readme_text: str) -> str:
   </style>
 </head>
 <body>
-  <article class="markdown-body">
+  <main class="markdown-body">
 {body}
-  </article>
+  </main>
 </body>
 </html>
 """
@@ -365,6 +382,52 @@ def _assert_common_dom(
     return failures
 
 
+def _assert_mobile_layout(
+    flow_name: str,
+    dom: dict[str, Any],
+    max_viewport_width: int,
+) -> list[str]:
+    failures: list[str] = []
+
+    if dom["scrollWidth"] > max_viewport_width:
+        failures.append(
+            f"{flow_name}: mobile horizontal overflow detected "
+            f"(scrollWidth={dom['scrollWidth']} > {max_viewport_width})"
+        )
+
+    for idx, img in enumerate(dom["imgs"], start=1):
+        cw = img["clientWidth"]
+        ch = img["clientHeight"]
+        rw = float(img.get("rectWidth") or cw)
+        rh = float(img.get("rectHeight") or ch)
+        nw = img["naturalWidth"]
+        nh = img["naturalHeight"]
+
+        if cw < MOBILE_MIN_IMG_WIDTH or cw > MOBILE_MAX_IMG_WIDTH:
+            failures.append(
+                f"{flow_name}: <img> #{idx} ({img['src']}) mobile clientWidth={cw}px "
+                f"outside [{MOBILE_MIN_IMG_WIDTH}, {MOBILE_MAX_IMG_WIDTH}]"
+            )
+
+        if rh <= 0 or nh <= 0:
+            failures.append(
+                f"{flow_name}: <img> #{idx} ({img['src']}) invalid height for aspect ratio "
+                f"check (rendered={rw:.2f}x{rh:.2f}, natural={nw}x{nh})"
+            )
+        else:
+            rendered_ratio = rw / rh
+            natural_ratio = nw / nh
+            ratio_delta = abs(rendered_ratio - natural_ratio)
+            if ratio_delta >= MOBILE_MAX_ASPECT_DELTA:
+                failures.append(
+                    f"{flow_name}: <img> #{idx} ({img['src']}) aspect ratio distorted on mobile "
+                    f"(rendered={rendered_ratio:.3f}, natural={natural_ratio:.3f}, "
+                    f"delta={ratio_delta:.3f} >= {MOBILE_MAX_ASPECT_DELTA})"
+                )
+
+    return failures
+
+
 def _run_flow(
     browser: Any,
     preview_uri: str,
@@ -376,9 +439,18 @@ def _run_flow(
     screenshot_path: Path,
     sample_times_ms: tuple[int, int] | None,
     settle_ms: int,
+    viewport: dict[str, int] = VIEWPORT,
+    device_scale_factor: int = 1,
+    is_mobile: bool = False,
+    has_touch: bool = False,
+    ambient_sample_times_ms: tuple[int, int] | None = None,
+    check_mobile_layout: bool = False,
 ) -> tuple[dict[str, Any], list[str]]:
     context = browser.new_context(
-        viewport=VIEWPORT,
+        viewport=viewport,
+        device_scale_factor=device_scale_factor,
+        is_mobile=is_mobile,
+        has_touch=has_touch,
         color_scheme=color_scheme,
         reduced_motion=reduced_motion,
     )
@@ -396,30 +468,53 @@ def _run_flow(
     page.goto(preview_uri, wait_until="load")
 
     motion_report: dict[str, Any] | None = None
+    ambient_motion_report: dict[str, Any] | None = None
     elapsed = 0
     if sample_times_ms is not None:
         t1, t2 = sample_times_ms
-        page.wait_for_timeout(t1)
+        if t1 > elapsed:
+            page.wait_for_timeout(t1 - elapsed)
+            elapsed = t1
         frame_a = page.screenshot(full_page=False)
-        elapsed = t1
 
-        page.wait_for_timeout(max(0, t2 - elapsed))
+        if t2 > elapsed:
+            page.wait_for_timeout(t2 - elapsed)
+            elapsed = t2
         frame_b = page.screenshot(full_page=False)
-        elapsed = t2
         motion_report = _compare_png_frames(frame_a, frame_b)
 
     if settle_ms > elapsed:
         page.wait_for_timeout(settle_ms - elapsed)
+        elapsed = settle_ms
 
     page.screenshot(path=str(screenshot_path), full_page=True)
+
+    if ambient_sample_times_ms is not None:
+        a1, a2 = ambient_sample_times_ms
+        if a1 > elapsed:
+            page.wait_for_timeout(a1 - elapsed)
+            elapsed = a1
+        ambient_a = page.screenshot(full_page=True)
+
+        if a2 > elapsed:
+            page.wait_for_timeout(a2 - elapsed)
+            elapsed = a2
+        ambient_b = page.screenshot(full_page=True)
+        ambient_motion_report = _compare_png_frames(ambient_a, ambient_b)
+
     dom = page.evaluate(DOM_INSPECT_SCRIPT)
     context.close()
 
     failures = _assert_common_dom(
         flow_name, dom, expected_suffix, console_errors, page_errors
     )
+    if check_mobile_layout:
+        failures.extend(_assert_mobile_layout(flow_name, dom, viewport["width"]))
 
     flow_data: dict[str, Any] = {
+        "viewport": viewport,
+        "device_scale_factor": device_scale_factor,
+        "is_mobile": is_mobile,
         "color_scheme": color_scheme,
         "reduced_motion": reduced_motion,
         "image_count": len(dom["imgs"]),
@@ -433,6 +528,8 @@ def _run_flow(
     }
     if motion_report is not None:
         flow_data["motion"] = motion_report
+    if ambient_motion_report is not None:
+        flow_data["ambient_motion"] = ambient_motion_report
 
     return flow_data, failures
 
@@ -463,13 +560,19 @@ def run_runtime_verification() -> dict[str, Any]:
                 reduced_motion="no-preference",
                 expected_suffix="-dark.svg",
                 screenshot_path=ARTIFACTS_DIR / "proof-dark.png",
-                sample_times_ms=(120, 800),
-                settle_ms=1450,
+                sample_times_ms=(120, 850),
+                settle_ms=1500,
+                ambient_sample_times_ms=(1700, 2900),
             )
             if dark_data["motion"]["changed_pixels"] <= 0:
                 dark_failures.append(
-                    "dark_animated: expected visible motion between t=120ms and t=800ms "
+                    "dark_animated: expected visible entry motion between t=120ms and t=850ms "
                     "(changed_pixels=0)"
+                )
+            if dark_data["ambient_motion"]["changed_pixels"] <= 0:
+                dark_failures.append(
+                    "dark_animated: expected continuous post-settle ambient motion between "
+                    "t=1700ms and t=2900ms (changed_pixels=0)"
                 )
             flows["dark_animated"] = dark_data
             failures.extend(dark_failures)
@@ -483,10 +586,48 @@ def run_runtime_verification() -> dict[str, Any]:
                 expected_suffix="-light.svg",
                 screenshot_path=ARTIFACTS_DIR / "proof-light.png",
                 sample_times_ms=None,
-                settle_ms=1450,
+                settle_ms=1500,
             )
             flows["light_animated"] = light_data
             failures.extend(light_failures)
+
+            mobile_dark_data, mobile_dark_failures = _run_flow(
+                browser,
+                preview_uri,
+                flow_name="mobile_dark",
+                color_scheme="dark",
+                reduced_motion="no-preference",
+                expected_suffix="-dark.svg",
+                screenshot_path=ARTIFACTS_DIR / "proof-mobile-dark.png",
+                sample_times_ms=None,
+                settle_ms=1500,
+                viewport=MOBILE_VIEWPORT,
+                device_scale_factor=MOBILE_DEVICE_SCALE_FACTOR,
+                is_mobile=True,
+                has_touch=True,
+                check_mobile_layout=True,
+            )
+            flows["mobile_dark"] = mobile_dark_data
+            failures.extend(mobile_dark_failures)
+
+            mobile_light_data, mobile_light_failures = _run_flow(
+                browser,
+                preview_uri,
+                flow_name="mobile_light",
+                color_scheme="light",
+                reduced_motion="no-preference",
+                expected_suffix="-light.svg",
+                screenshot_path=ARTIFACTS_DIR / "proof-mobile-light.png",
+                sample_times_ms=None,
+                settle_ms=1500,
+                viewport=MOBILE_VIEWPORT,
+                device_scale_factor=MOBILE_DEVICE_SCALE_FACTOR,
+                is_mobile=True,
+                has_touch=True,
+                check_mobile_layout=True,
+            )
+            flows["mobile_light"] = mobile_light_data
+            failures.extend(mobile_light_failures)
         finally:
             browser.close()
 
@@ -503,8 +644,8 @@ def run_runtime_verification() -> dict[str, Any]:
                 reduced_motion="reduce",
                 expected_suffix="-dark.svg",
                 screenshot_path=ARTIFACTS_DIR / "proof-reduced-motion.png",
-                sample_times_ms=(150, 850),
-                settle_ms=850,
+                sample_times_ms=(150, 900),
+                settle_ms=900,
             )
             if rm_data["motion"]["changed_pixels"] != 0:
                 rm_failures.append(

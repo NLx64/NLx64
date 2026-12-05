@@ -136,18 +136,18 @@ def cad_callout(
 ) -> str:
     dx = 5.0 if anchor == "start" else -5.0
     sub = (
-        f'\n    <text x="{lx + dx:.1f}" y="{ly + 10.5:.1f}" text-anchor="{anchor}" '
-        f'class="t-mono" font-size="8" fill="{palette.ink_callout}">{esc(sublabel)}</text>'
+        f'\n    <text x="{lx + dx:.1f}" y="{ly + 12.5:.1f}" text-anchor="{anchor}" '
+        f'class="t-mono" font-size="9.5" fill="{palette.ink_callout}">{esc(sublabel)}</text>'
         if sublabel
         else ""
     )
     return (
         f'  <g class="cad-note">\n'
-        f'    <rect x="{ax - 1.7:.1f}" y="{ay - 1.7:.1f}" width="3.4" height="3.4" '
-        f'fill="{palette.bg_canvas}" stroke="{palette.line_secondary}" stroke-width="0.7" />\n'
+        f'    <rect x="{ax - 2.0:.1f}" y="{ay - 2.0:.1f}" width="4.0" height="4.0" '
+        f'fill="{palette.bg_canvas}" stroke="{palette.line_secondary}" stroke-width="0.85" />\n'
         f'    <path d="M {ax:.1f} {ay:.1f} L {lx:.1f} {ly:.1f}" fill="none" '
-        f'stroke="{palette.line_secondary}" stroke-width="0.65" stroke-dasharray="2 2.5" />\n'
-        f'    <text x="{lx + dx:.1f}" y="{ly + 2.5:.1f}" text-anchor="{anchor}" '
-        f'class="t-mono" font-size="8.5" fill="{palette.ink_callout}">{esc(label)}</text>{sub}\n'
+        f'stroke="{palette.line_secondary}" stroke-width="0.75" stroke-dasharray="2.5 2.5" />\n'
+        f'    <text x="{lx + dx:.1f}" y="{ly + 3.0:.1f}" text-anchor="{anchor}" '
+        f'class="t-mono" font-size="10" fill="{palette.ink_secondary}">{esc(label)}</text>{sub}\n'
         f"  </g>"
     )
