@@ -8,6 +8,7 @@ from src.shared.paths import ASSETS_DIR, REPO_ROOT, SVG_MODULES
 
 MAX_SVG_BYTES = 45_000
 MIN_INFINITE_DURATION_SECONDS = 6.0
+DRAFTING_PLATE_MIN_WIDTH = 800.0
 
 ALLOWED_XMLNS_RE = re.compile(
     r"""xmlns(?::[a-zA-Z0-9_-]+)?\s*=\s*["']http://www\.w3\.org/(?:2000/svg|1999/xlink)["']""",
@@ -63,6 +64,18 @@ def _parse_seconds(match: re.Match[str]) -> float:
     amount = float(match.group(1))
     unit = match.group(2).lower()
     return amount / 1000.0 if unit == "ms" else amount
+
+
+def _parse_svg_length(raw: str | None) -> float | None:
+    if raw is None:
+        return None
+    cleaned = raw.strip()
+    if cleaned.endswith("px"):
+        cleaned = cleaned[:-2].strip()
+    try:
+        return float(cleaned)
+    except ValueError:
+        return None
 
 
 def _check_infinite_durations(css: str, rel: str) -> list[str]:
@@ -160,6 +173,22 @@ def _check_single_svg(mod: str, theme: str) -> list[str]:
         for attr in elem.attrib:
             if EVENT_ATTR_RE.match(_local_name(attr)):
                 violations.append(f"{rel}: banned event handler attribute '{attr}'")
+        # Anti-Slop Drafting Plate Constraint: sharp architectural outer plates (rx=0, ry=0)
+        if local == "rect":
+            raw_width = (elem.attrib.get("width") or "").strip()
+            width_val = _parse_svg_length(raw_width)
+            is_plate_rect = raw_width == "100%" or (
+                width_val is not None and width_val >= DRAFTING_PLATE_MIN_WIDTH
+            )
+            if is_plate_rect:
+                for corner_attr in ("rx", "ry"):
+                    corner_val = _parse_svg_length(elem.attrib.get(corner_attr))
+                    if corner_val is not None and corner_val > 0:
+                        violations.append(
+                            f"{rel}: anti-slop drafting plate constraint violated: "
+                            f"<rect width='{raw_width}' {corner_attr}='{elem.attrib.get(corner_attr)}'> "
+                            "must use sharp architectural corners (rx=0, ry=0)"
+                        )
 
     if RAW_EVENT_ATTR_RE.search(content):
         if not any("event handler attribute" in v for v in violations):
@@ -219,7 +248,22 @@ def _check_single_svg(mod: str, theme: str) -> list[str]:
 
 def run() -> list[str]:
     violations: list[str] = []
+    expected_assets = {
+        f"{mod}-{theme}.svg"
+        for mod in SVG_MODULES
+        for theme in ("dark", "light")
+    }
     for mod in SVG_MODULES:
         for theme in ("dark", "light"):
             violations.extend(_check_single_svg(mod, theme))
+
+    if ASSETS_DIR.exists():
+        for svg_file in sorted(ASSETS_DIR.rglob("*.svg")):
+            rel_to_assets = svg_file.relative_to(ASSETS_DIR).as_posix()
+            if rel_to_assets not in expected_assets:
+                rel = svg_file.relative_to(REPO_ROOT).as_posix()
+                violations.append(
+                    f"{rel}: stale or unexpected SVG asset not in SVG_MODULES "
+                    f"({', '.join(SVG_MODULES)})"
+                )
     return violations

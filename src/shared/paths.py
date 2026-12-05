@@ -13,7 +13,6 @@ FEATURE_MAP_PATH = REPO_ROOT / "FEATURE_MAP.md"
 SVG_MODULES: tuple[str, ...] = (
     "hero",
     "telemetry",
-    "showcase",
-    "capabilities",
+    "index",
     "footer",
 )

@@ -19,33 +19,26 @@ def _picture_block(module: str, alt: str) -> str:
     )
 
 
-def _action_bar(actions: tuple[ActionLink, ...], *, bold: bool = True) -> str:
+def _inline_links(actions: tuple[ActionLink, ...]) -> str:
     if not actions:
         return ""
     links: list[str] = []
     for action in actions:
-        text = f"<strong>{esc(action.label)}</strong>" if bold else esc(action.label)
         title_attr = f' title="{esc(action.detail)}"' if action.detail else ""
-        links.append(f'<a href="{esc(action.url)}"{title_attr}>{text}</a>')
+        links.append(f'<a href="{esc(action.url)}"{title_attr}>{esc(action.label)}</a>')
     joined = " &nbsp;·&nbsp; ".join(links)
-    return f'<p align="center">\n  {joined}\n</p>'
+    return f'<p align="center">\n  <sub>{joined}</sub>\n</p>'
 
 
-def _showcase_links_bar(items: tuple[ShowcaseItem, ...]) -> str:
+def _artifact_links(items: tuple[ShowcaseItem, ...]) -> str:
     if not items:
         return ""
     links: list[str] = []
     for item in items[:4]:
-        links.append(
-            f'<a href="{esc(item.url)}" title="{esc(item.summary)}">'
-            f"<strong>{esc(item.title)}</strong></a>"
-        )
+        title_attr = f' title="{esc(item.summary)}"' if item.summary else ""
+        links.append(f'<a href="{esc(item.url)}"{title_attr}>{esc(item.title)}</a>')
     joined = " &nbsp;·&nbsp; ".join(links)
-    return (
-        '<p align="center">\n'
-        f"  <sub><strong>Inspect Work:</strong> &nbsp; {joined}</sub>\n"
-        "</p>"
-    )
+    return f'<p align="center">\n  <sub>{joined}</sub>\n</p>'
 
 
 def render_readme(profile: ProfileData) -> str:
@@ -56,41 +49,33 @@ def render_readme(profile: ProfileData) -> str:
             "hero",
             f"{identity.display_name} ({identity.login}) — {identity.tagline}",
         ),
-        _action_bar(profile.primary_actions, bold=True),
+        _inline_links(profile.primary_actions),
         _picture_block(
             "telemetry",
-            f"{identity.login} operations telemetry, domain distribution, and 12-month public cadence",
+            f"{identity.login} cartographic telemetry triptych and 12-month public cadence",
         ),
         _picture_block(
-            "showcase",
-            f"{identity.login} featured work, security knowledge bases, and published research",
+            "index",
+            f"{identity.login} selected work, research publications, and technical scope",
         ),
-        _showcase_links_bar(profile.showcase),
-        _picture_block(
-            "capabilities",
-            f"{identity.login} focus areas and verified technical stack matrix",
-        ),
-        _action_bar(profile.connect_actions, bold=False),
+        _artifact_links(profile.showcase),
+        _inline_links(profile.connect_actions),
         _picture_block(
             "footer",
-            f"{identity.login} profile footer",
+            f"{identity.login} architectural colophon footer",
         ),
         (
             "<details>\n"
-            "<summary>Inspect Engineering Craft &amp; Verification Pipeline</summary>\n\n"
-            "This profile is generated deterministically as self-contained dual-theme SVG modules "
-            "(`dark` and `light` via `prefers-color-scheme`) with zero external badge dependencies "
-            "or third-party proxy widgets.\n\n"
-            "- **Layered Architecture**: `src/shared` (immutable domain models &amp; paths) "
-            "→ `src/design` (tokens, concentric geometry, SVG primitives) "
-            "→ `src/data` (live GitHub GraphQL/REST telemetry with deterministic fallback snapshot) "
-            "→ `src/renderers` (hero, telemetry, showcase, capabilities, footer, README) "
-            "→ `src/checks` (structural, contrast, and motion-budget static gates) "
-            "→ `src/verify` (headless rasterization &amp; visual verification).\n"
-            "- **Motion Craft &amp; Accessibility**: One-shot ease-out entrance choreography, "
-            "frequency-gated ambient motion (`>= 6s`), tabular numerals for telemetry alignment, "
-            "and strict `@media (prefers-reduced-motion: reduce)` resting states.\n"
-            "- **Reproducible Build &amp; Verification**:\n\n"
+            "<summary>Inspect Architecture &amp; Deterministic Verification</summary>\n\n"
+            "This profile renders four self-contained dual-theme SVG plates "
+            "(`hero`, `telemetry`, `index`, `footer` in `dark` and `light` via "
+            "`prefers-color-scheme`) with zero external badge services or proxy widgets.\n\n"
+            "- **Layered Pipeline**: `src/shared` → `src/design` → `src/data` → "
+            "`src/renderers` → `src/checks` → `src/verify`.\n"
+            "- **Static &amp; Visual Gates**: Strict XML validation, zero external URLs, "
+            "motion budget enforcement (`>= 6s` ambient loops with `prefers-reduced-motion`), "
+            "tabular telemetry numerals, and headless visual rasterization.\n"
+            "- **Reproduce Locally**:\n\n"
             "```bash\n"
             "python3 -m src.cli all\n"
             "```\n\n"
@@ -98,5 +83,4 @@ def render_readme(profile: ProfileData) -> str:
         ),
     ]
 
-    non_empty = [block for block in sections if block]
-    return "\n\n".join(non_empty) + "\n"
+    return "\n\n".join(block for block in sections if block) + "\n"

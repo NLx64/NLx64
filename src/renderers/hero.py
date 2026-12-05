@@ -1,230 +1,765 @@
 from __future__ import annotations
 
-from src.design.geometry import CANVAS_SPECS, concentric_radius, optical_text_y
+import math
+
+from src.design.geometry import CANVAS_SPECS, optical_text_y
 from src.design.svg_primitives import (
-    card_backdrop,
-    corner_reticles,
+    cad_callout,
     esc,
-    frame_defs,
-    kasa_stripe_trim,
+    glyph_circle,
+    glyph_square,
+    glyph_triangle,
+    plate_backdrop,
+    registration_marks,
     svg_document,
     truncate_text,
 )
 from src.design.tokens import (
-    EASE_IN_OUT,
     EASE_OUT,
     MOTION,
     ThemePalette,
     get_palette,
-    resolve_accent,
 )
 from src.shared.models import ProfileData, ThemeName
 
+_KASA_CX = 254.0
+_KASA_CY = 178.0
+_KASA_TILT_DEG = -8.0
 
-def _split_tagline(tagline: str) -> tuple[str, str, str]:
-    target = "interesting threats."
-    lower = tagline.lower()
-    if "so analysts can" in lower and target in lower:
-        split_idx = lower.index("so analysts can") + len("so analysts can")
-        line_one = tagline[:split_idx].strip()
-        rest = tagline[split_idx:].strip()
-        hl_idx = rest.lower().index(target)
-        return line_one, rest[:hl_idx], rest[hl_idx:]
+_BLADE_X0 = 380.0
+_BLADE_Y0 = 203.0
+_BLADE_ANGLE_DEG = -16.6
+_BLADE_RAD = math.radians(_BLADE_ANGLE_DEG)
+_BLADE_COS = math.cos(_BLADE_RAD)
+_BLADE_SIN = math.sin(_BLADE_RAD)
 
-    words = tagline.split()
-    line_one_words: list[str] = []
-    line_two_words: list[str] = []
+_SENSU_CX = 566.0
+_SENSU_CY = 206.0
+
+
+def _blade_pt(s: float, n: float) -> tuple[float, float]:
+    x = _BLADE_X0 + (s * _BLADE_COS) - (n * _BLADE_SIN)
+    y = _BLADE_Y0 + (s * _BLADE_SIN) + (n * _BLADE_COS)
+    return round(x, 1), round(y, 1)
+
+
+def _kasa_world_pt(lx: float, ly: float) -> tuple[float, float]:
+    rad = math.radians(_KASA_TILT_DEG)
+    dx = lx - _KASA_CX
+    dy = ly - _KASA_CY
+    wx = _KASA_CX + dx * math.cos(rad) - dy * math.sin(rad)
+    wy = _KASA_CY + dx * math.sin(rad) + dy * math.cos(rad)
+    return round(wx, 1), round(wy, 1)
+
+
+def _split_editorial_copy(subtitle: str, tagline: str) -> tuple[str, str]:
+    full = f"{subtitle}. {tagline}".strip()
+    if ", " in full:
+        head, tail = full.split(", ", 1)
+        return truncate_text(f"{head},", 54), truncate_text(tail, 56)
+    words = full.split()
+    first: list[str] = []
+    second: list[str] = []
     for word in words:
-        candidate = " ".join([*line_one_words, word])
-        if len(candidate) <= 48 and not line_two_words:
-            line_one_words.append(word)
+        candidate = " ".join([*first, word])
+        if len(candidate) <= 46 and not second:
+            first.append(word)
         else:
-            line_two_words.append(word)
-    line_one = truncate_text(" ".join(line_one_words), 52)
-    if len(line_two_words) >= 2:
-        prefix = " ".join(line_two_words[:-2])
-        if prefix:
-            prefix += " "
-        highlight = " ".join(line_two_words[-2:])
-        return line_one, truncate_text(prefix, 32), truncate_text(highlight, 24)
-    return line_one, "", truncate_text(" ".join(line_two_words), 52)
+            second.append(word)
+    return truncate_text(" ".join(first), 54), truncate_text(" ".join(second), 56)
 
 
-def _render_micro_pills(palette: ThemePalette, outer_radius: int) -> str:
-    pill_specs = (
-        ("CROWDSTRIKE LATAM SPEAKER", "emerald", 204),
-        ("4+ YRS SECOPS", "amber", 122),
-        ("MITRE ATT&CK", "benihime", 116),
-    )
-    pill_y = 194.0
-    pill_h = 24.0
-    pill_cy = pill_y + pill_h / 2.0
-    text_y = optical_text_y(pill_cy, 10.0)
-    pill_r = concentric_radius(outer_radius, 12)
-    cursor_x = 28.0
-    parts: list[str] = ['  <g aria-label="Credentials">']
-    for label, accent_key, width in pill_specs:
-        pip_color = resolve_accent(palette, accent_key)
-        parts.append(
-            f'    <rect x="{cursor_x:.1f}" y="{pill_y:.1f}" width="{width:.1f}" '
-            f'height="{pill_h:.1f}" rx="{pill_r}" fill="{palette.bg_surface_alt}" '
-            f'stroke="{palette.border_subtle}" stroke-width="1" />'
-        )
-        parts.append(
-            f'    <circle cx="{cursor_x + 11.0:.1f}" cy="{pill_cy:.1f}" r="3.0" '
-            f'fill="{pip_color}" />'
-        )
-        parts.append(
-            f'    <text x="{cursor_x + 20.0:.1f}" y="{text_y:.1f}" class="t-mono" '
-            f'font-size="10" font-weight="600" letter-spacing="0.6" '
-            f'fill="{palette.ink_secondary}">{esc(label)}</text>'
-        )
-        cursor_x += width + 8.0
-    parts.append("  </g>")
-    return "\n".join(parts)
-
-
-def _render_kasa_hat(palette: ThemePalette) -> str:
-    crown_stripes: list[str] = []
-    for idx in range(7):
-        fill = palette.stripe_a if idx % 2 == 0 else palette.stripe_b
-        sx = 637.5 + idx * 11.0
-        crown_stripes.append(
-            f'        <rect x="{sx:.1f}" y="92" width="11.2" height="52" fill="{fill}" />'
-        )
-
-    brim_stripes: list[str] = []
-    for idx in range(9):
-        fill = palette.stripe_a if idx % 2 == 1 else palette.stripe_b
-        sx = 613.5 + idx * 13.9
-        brim_stripes.append(
-            f'        <rect x="{sx:.1f}" y="134" width="14.1" height="30" fill="{fill}" />'
-        )
-
-    crown_path = (
-        "M 638 136 L 644 108 C 646 98 658 94 676 94 "
-        "C 694 94 706 98 708 108 L 714 136 Q 676 142 638 136 Z"
-    )
-    brim_path = (
-        "M 636 136 L 617 148 Q 676 161 735 148 "
-        "L 716 136 Q 676 144 636 136 Z"
-    )
+def _render_header(profile: ProfileData, palette: ThemePalette) -> str:
+    tag_y = 17.0
+    tag_h = 20.0
+    tag_text_y = optical_text_y(tag_y + tag_h / 2.0, 9.0)
+    login = esc(profile.identity.login)
     return "\n".join(
         [
-            '    <g class="kasa-emblem">',
-            f'      <ellipse cx="676" cy="171" rx="42" ry="5.5" '
-            f'fill="{palette.border_strong}" opacity="0.25" />',
-            f'      <path d="M 622 150 Q 676 165 730 150 Q 676 159 622 150 Z" '
-            f'fill="{palette.bg_surface}" stroke="{palette.border_strong}" stroke-width="1" />',
-            '      <g clip-path="url(#hero-kasa-brim-clip)">',
-            *brim_stripes,
-            f'        <rect x="612" y="134" width="128" height="30" '
-            f'fill="{palette.bg_canvas}" opacity="0.20" />',
-            "      </g>",
-            f'      <path d="{brim_path}" fill="none" '
-            f'stroke="{palette.border_strong}" stroke-width="1.25" stroke-linejoin="round" />',
-            f'      <path d="M 618 148 Q 676 161 734 148" fill="none" '
-            f'stroke="{palette.ink_primary}" stroke-opacity="0.55" stroke-width="1.3" '
-            f'stroke-linecap="round" />',
-            '      <g clip-path="url(#hero-kasa-crown-clip)">',
-            *crown_stripes,
-            "      </g>",
-            f'      <path d="M 650 104 Q 676 97 702 104" fill="none" '
-            f'stroke="{palette.stripe_b}" stroke-opacity="0.35" stroke-width="1" '
-            f'stroke-linecap="round" />',
-            f'      <path d="{crown_path}" fill="none" '
-            f'stroke="{palette.border_strong}" stroke-width="1.3" stroke-linejoin="round" />',
-            f'      <path d="M 637 131 Q 676 138 715 131 L 716 137 Q 676 144 636 137 Z" '
-            f'fill="{palette.bg_surface}" stroke="{palette.border_strong}" stroke-width="1.1" />',
-            f'      <path d="M 638 134 Q 676 141 714 134" fill="none" '
-            f'stroke="{palette.accent_emerald}" stroke-width="1.1" />',
-            "    </g>",
+            '  <g aria-label="Plate Header">',
+            f'    <text x="28" y="30" class="t-mono" font-size="8.5" '
+            f'letter-spacing="1.0" fill="{palette.ink_callout}">'
+            f"FIG. 01\u00a0\u00a0·\u00a0\u00a0x 0486 y 0168</text>",
+            f'    <text x="423.8" y="32" text-anchor="middle" class="t-display" '
+            f'font-size="17" font-weight="700" letter-spacing="7.5" '
+            f'fill="{palette.ink_primary}">{login}</text>',
+            f'    <rect x="698" y="{tag_y:.1f}" width="66" height="{tag_h:.1f}" rx="3" '
+            f'fill="none" stroke="{palette.rule_subtle}" stroke-width="0.8" />',
+            f'    <text x="731" y="{tag_text_y:.1f}" text-anchor="middle" class="t-mono" '
+            f'font-size="9" fill="{palette.ink_secondary}">[AI × SEC]</text>',
+            f'    <rect x="772" y="{tag_y:.1f}" width="40" height="{tag_h:.1f}" rx="3" '
+            f'fill="none" stroke="{palette.rule_subtle}" stroke-width="0.8" />',
+            f'    <text x="792" y="{tag_text_y:.1f}" text-anchor="middle" class="t-mono" '
+            f'font-size="9" fill="{palette.ink_secondary}">[SOC]</text>',
+            "  </g>",
         ]
     )
 
 
-def _diamond_mote(cx: float, cy: float, radius: float, fill: str, css_class: str) -> str:
-    points = (
-        f"{cx:.1f},{cy - radius:.1f} "
-        f"{cx + radius * 0.72:.1f},{cy:.1f} "
-        f"{cx:.1f},{cy + radius:.1f} "
-        f"{cx - radius * 0.72:.1f},{cy:.1f}"
-    )
-    return (
-        f'    <polygon class="{css_class}" points="{points}" '
-        f'fill="{fill}" fill-opacity="0.82" />'
-    )
-
-
-def _render_focal_emblem(palette: ThemePalette) -> str:
-    shoji_lines: list[str] = []
-    for vx in (616, 646, 676, 706, 736):
-        shoji_lines.append(
-            f'      <line x1="{vx}" y1="44" x2="{vx}" y2="220" stroke-width="0.9" />'
+def _render_drafting_axes(palette: ThemePalette) -> str:
+    ticks: list[str] = []
+    for tx in range(76, 780, 48):
+        ticks.append(
+            f'      <line x1="{tx}" y1="166.2" x2="{tx}" y2="169.8" '
+            f'stroke="{palette.line_contour}" stroke-width="0.5" opacity="0.65" />'
         )
-    for hy in (72, 102, 132, 162, 192):
-        shoji_lines.append(
-            f'      <line x1="588" y1="{hy}" x2="764" y2="{hy}" stroke-width="0.9" />'
+    return "\n".join(
+        [
+            '  <g clip-path="url(#hero-draft-zone)" aria-hidden="true">',
+            f'    <circle cx="470" cy="174" r="148" fill="none" '
+            f'stroke="{palette.line_contour}" stroke-width="0.55" stroke-dasharray="3 5" />',
+            f'    <circle cx="470" cy="174" r="112" fill="none" '
+            f'stroke="{palette.line_contour}" stroke-width="0.55" stroke-dasharray="3 5" />',
+            f'    <line x1="110" y1="266" x2="760" y2="74" '
+            f'stroke="{palette.line_contour}" stroke-width="0.55" stroke-dasharray="4 6" />',
+            f'    <line x1="46" y1="168" x2="796" y2="168" '
+            f'stroke="{palette.line_contour}" stroke-width="0.45" opacity="0.55" />',
+            f'    <line x1="486" y1="54" x2="486" y2="290" '
+            f'stroke="{palette.line_contour}" stroke-width="0.45" opacity="0.55" />',
+            *ticks,
+            "  </g>",
+        ]
+    )
+
+
+def _render_kasa_schematic(palette: ThemePalette) -> str:
+    cx = _KASA_CX
+    top_y, rx_top, ry_top = 130.0, 47.0, 10.5
+    mid_y, rx_mid, ry_mid = 155.0, 53.5, 13.0
+    band_y, rx_band, ry_band = 180.0, 58.0, 15.0
+    brim_y, rx_brim, ry_brim = 204.0, 95.0, 25.5
+
+    panels = 7
+    phis = [k * math.pi / panels for k in range(panels + 1)]
+    top_pts = [(cx + rx_top * math.cos(p), top_y + ry_top * math.sin(p)) for p in phis]
+    mid_pts = [(cx + rx_mid * math.cos(p), mid_y + ry_mid * math.sin(p)) for p in phis]
+    band_pts = [(cx + rx_band * math.cos(p), band_y + ry_band * math.sin(p)) for p in phis]
+    brim_pts = [(cx + rx_brim * math.cos(p), brim_y + ry_brim * math.sin(p)) for p in phis]
+
+    crown_hatches: list[str] = []
+    brim_hatches: list[str] = []
+    for k in (1, 3, 5):
+        t0, t1 = top_pts[k], top_pts[k + 1]
+        m0, m1 = mid_pts[k], mid_pts[k + 1]
+        b0, b1 = band_pts[k], band_pts[k + 1]
+        r0, r1 = brim_pts[k], brim_pts[k + 1]
+
+        crown_panel_d = (
+            f"M {t0[0]:.1f} {t0[1]:.1f} "
+            f"Q {m0[0]:.1f} {m0[1]:.1f} {b0[0]:.1f} {b0[1]:.1f} "
+            f"A {rx_band:.1f} {ry_band:.1f} 0 0 1 {b1[0]:.1f} {b1[1]:.1f} "
+            f"Q {m1[0]:.1f} {m1[1]:.1f} {t1[0]:.1f} {t1[1]:.1f} "
+            f"A {rx_top:.1f} {ry_top:.1f} 0 0 0 {t0[0]:.1f} {t0[1]:.1f} Z"
+        )
+        crown_hatches.append(
+            f'      <path d="{crown_panel_d}" fill="url(#hero-hatch-sage)" stroke="none" />'
         )
 
-    outer_ticks = (
-        "M 735.4 72.6 L 739.0 69.0 "
-        "M 616.6 191.4 L 613.0 195.0 "
-        "M 735.4 191.4 L 739.0 195.0 "
-        "M 616.6 72.6 L 613.0 69.0"
+        brim_panel_d = (
+            f"M {b0[0]:.1f} {b0[1]:.1f} L {r0[0]:.1f} {r0[1]:.1f} "
+            f"A {rx_brim:.1f} {ry_brim:.1f} 0 0 1 {r1[0]:.1f} {r1[1]:.1f} "
+            f"L {b1[0]:.1f} {b1[1]:.1f} "
+            f"A {rx_band:.1f} {ry_band:.1f} 0 0 0 {b0[0]:.1f} {b0[1]:.1f} Z"
+        )
+        brim_hatches.append(
+            f'      <path d="{brim_panel_d}" fill="url(#hero-hatch-sage)" '
+            f'opacity="0.72" stroke="none" />'
+        )
+
+    crown_ribs: list[str] = []
+    brim_ribs: list[str] = []
+    top_spokes: list[str] = []
+    for k in range(1, panels):
+        t = top_pts[k]
+        m = mid_pts[k]
+        b = band_pts[k]
+        r = brim_pts[k]
+        crown_ribs.append(
+            f'      <path d="M {t[0]:.1f} {t[1]:.1f} Q {m[0]:.1f} {m[1]:.1f} '
+            f'{b[0]:.1f} {b[1]:.1f}" fill="none" stroke="{palette.line_primary}" '
+            f'stroke-width="0.75" opacity="0.88" />'
+        )
+        brim_ribs.append(
+            f'      <line x1="{b[0]:.1f}" y1="{b[1]:.1f}" x2="{r[0]:.1f}" y2="{r[1]:.1f}" '
+            f'stroke="{palette.line_secondary}" stroke-width="0.65" />'
+        )
+        top_spokes.append(
+            f'      <line x1="{cx:.1f}" y1="{top_y - 1.5:.1f}" x2="{t[0]:.1f}" y2="{t[1]:.1f}" '
+            f'stroke="{palette.line_contour}" stroke-width="0.45" />'
+        )
+
+    hat_silhouette_d = (
+        f"M {cx - rx_top:.1f} {top_y:.1f} "
+        f"A {rx_top:.1f} {ry_top:.1f} 0 0 1 {cx + rx_top:.1f} {top_y:.1f} "
+        f"Q {cx + rx_mid:.1f} {mid_y:.1f} {cx + rx_band:.1f} {band_y:.1f} "
+        f"L {cx + rx_brim:.1f} {brim_y:.1f} "
+        f"A {rx_brim:.1f} {ry_brim:.1f} 0 0 1 {cx - rx_brim:.1f} {brim_y:.1f} "
+        f"L {cx - rx_band:.1f} {band_y:.1f} "
+        f"Q {cx - rx_mid:.1f} {mid_y:.1f} {cx - rx_top:.1f} {top_y:.1f} Z"
     )
-    inner_ticks = (
-        "M 676 60 L 676 68 "
-        "M 676 196 L 676 204 "
-        "M 744 132 L 752 132 "
-        "M 600 132 L 608 132"
-    )
-    slash_d = "M 600 184 Q 672 124 754 78"
+
+    dim_l = _kasa_world_pt(cx - rx_brim, brim_y)
+    dim_r = _kasa_world_pt(cx + rx_brim, brim_y)
+    dim_dl = _kasa_world_pt(cx - rx_brim, brim_y + 34.0)
+    dim_dr = _kasa_world_pt(cx + rx_brim, brim_y + 34.0)
+    dim_mid = _kasa_world_pt(cx, brim_y + 34.0)
+    dim_gap_l = _kasa_world_pt(cx - 22.0, brim_y + 34.0)
+    dim_gap_r = _kasa_world_pt(cx + 22.0, brim_y + 34.0)
+
+    ang_v = _kasa_world_pt(cx - rx_brim - 2.0, brim_y - 2.0)
 
     return "\n".join(
         [
-            '  <g aria-label="Kisuke Urahara Kasa and Benihime Seal">',
-            '    <circle cx="676" cy="132" r="104" fill="url(#hero-shoji-grad)" '
-            'class="shoji-glow" />',
-            f'    <g clip-path="url(#hero-shoji-clip)" fill="none" '
-            f'stroke="{palette.shoji_glow}" opacity="0.20">',
-            *shoji_lines,
+            '  <g aria-label="Kisuke Urahara Kasa Wireframe Schematic">',
+            f'    <g transform="rotate({_KASA_TILT_DEG:.1f} {_KASA_CX:.1f} {_KASA_CY:.1f})">',
+            f'      <path d="{hat_silhouette_d}" fill="{palette.bg_canvas}" '
+            f'fill-opacity="0.82" stroke="none" />',
+            f'      <path d="M {cx - rx_brim:.1f} {brim_y:.1f} '
+            f'A {rx_brim:.1f} {ry_brim:.1f} 0 0 1 {cx + rx_brim:.1f} {brim_y:.1f}" '
+            f'fill="none" stroke="{palette.line_secondary}" stroke-width="0.7" '
+            f'stroke-dasharray="3 3" />',
+            f'      <path d="M {cx - rx_band:.1f} {band_y:.1f} '
+            f'A {rx_band:.1f} {ry_band:.1f} 0 0 1 {cx + rx_band:.1f} {band_y:.1f}" '
+            f'fill="none" stroke="{palette.line_contour}" stroke-width="0.55" '
+            f'stroke-dasharray="2.5 3" />',
+            *brim_hatches,
+            *crown_hatches,
+            *top_spokes,
+            *brim_ribs,
+            *crown_ribs,
+            f'      <ellipse cx="{cx:.1f}" cy="{top_y:.1f}" rx="{rx_top:.1f}" '
+            f'ry="{ry_top:.1f}" fill="none" stroke="{palette.line_primary}" '
+            f'stroke-width="0.8" />',
+            f'      <ellipse cx="{cx:.1f}" cy="{top_y:.1f}" rx="{rx_top - 4.0:.1f}" '
+            f'ry="{ry_top - 1.5:.1f}" fill="none" stroke="{palette.line_contour}" '
+            f'stroke-width="0.5" stroke-dasharray="2 3" />',
+            f'      <path d="M {cx - 3.5:.1f} {top_y - 1.5:.1f} L {cx + 3.5:.1f} {top_y - 1.5:.1f} '
+            f'M {cx:.1f} {top_y - 4.5:.1f} L {cx:.1f} {top_y + 1.5:.1f}" '
+            f'stroke="{palette.line_secondary}" stroke-width="0.55" />',
+            f'      <path d="M {cx - rx_top + 3.0:.1f} {top_y + 3.0:.1f} '
+            f'Q {cx - rx_mid + 3.0:.1f} {mid_y:.1f} {cx - rx_band + 3.0:.1f} {band_y - 4.0:.1f}" '
+            f'fill="none" stroke="{palette.line_secondary}" stroke-width="0.55" />',
+            f'      <path d="M {cx + rx_top - 3.0:.1f} {top_y + 3.0:.1f} '
+            f'Q {cx + rx_mid - 3.0:.1f} {mid_y:.1f} {cx + rx_band - 3.0:.1f} {band_y - 4.0:.1f}" '
+            f'fill="none" stroke="{palette.line_secondary}" stroke-width="0.55" />',
+            f'      <path d="M {cx - rx_band + 1.0:.1f} {band_y - 4.5:.1f} '
+            f'A {rx_band - 1.0:.1f} {ry_band - 0.6:.1f} 0 0 0 {cx + rx_band - 1.0:.1f} {band_y - 4.5:.1f}" '
+            f'fill="none" stroke="{palette.line_primary}" stroke-width="0.7" />',
+            f'      <path d="M {cx - rx_band:.1f} {band_y:.1f} '
+            f'A {rx_band:.1f} {ry_band:.1f} 0 0 0 {cx + rx_band:.1f} {band_y:.1f}" '
+            f'fill="none" stroke="{palette.line_primary}" stroke-width="1.1" />',
+            f'      <path d="M {cx - rx_brim + 3.5:.1f} {brim_y - 1.8:.1f} '
+            f'A {rx_brim - 3.5:.1f} {ry_brim - 2.0:.1f} 0 0 0 {cx + rx_brim - 3.5:.1f} {brim_y - 1.8:.1f}" '
+            f'fill="none" stroke="{palette.line_secondary}" stroke-width="0.6" />',
+            f'      <path d="M {cx - rx_brim + 9.0:.1f} {brim_y + 3.5:.1f} '
+            f'Q {cx:.1f} {brim_y + 19.5:.1f} {cx + rx_brim - 9.0:.1f} {brim_y + 3.5:.1f}" '
+            f'fill="none" stroke="{palette.line_contour}" stroke-width="0.55" />',
+            f'      <path d="{hat_silhouette_d}" fill="none" '
+            f'stroke="{palette.line_primary}" stroke-width="1.15" stroke-linejoin="round" />',
             "    </g>",
-            f'    <circle cx="676" cy="132" r="86" fill="none" '
-            f'stroke="{palette.border_subtle}" stroke-width="0.8" stroke-opacity="0.7" />',
-            '    <g class="kido-outer">',
-            f'      <circle cx="676" cy="132" r="84" fill="none" '
-            f'stroke="{palette.border_strong}" stroke-width="1.2" '
-            f'stroke-dasharray="10 6 2 6" />',
-            f'      <path d="{outer_ticks}" fill="none" '
-            f'stroke="{palette.border_strong}" stroke-width="1.3" stroke-linecap="round" />',
+            f'    <g aria-hidden="true">',
+            f'      <line x1="{dim_l[0]:.1f}" y1="{dim_l[1] + 5.0:.1f}" '
+            f'x2="{dim_dl[0]:.1f}" y2="{dim_dl[1] + 4.0:.1f}" '
+            f'stroke="{palette.line_secondary}" stroke-width="0.55" />',
+            f'      <line x1="{dim_r[0]:.1f}" y1="{dim_r[1] + 5.0:.1f}" '
+            f'x2="{dim_dr[0]:.1f}" y2="{dim_dr[1] + 4.0:.1f}" '
+            f'stroke="{palette.line_secondary}" stroke-width="0.55" />',
+            f'      <line x1="{dim_dl[0]:.1f}" y1="{dim_dl[1]:.1f}" '
+            f'x2="{dim_gap_l[0]:.1f}" y2="{dim_gap_l[1]:.1f}" '
+            f'stroke="{palette.line_secondary}" stroke-width="0.6" />',
+            f'      <line x1="{dim_gap_r[0]:.1f}" y1="{dim_gap_r[1]:.1f}" '
+            f'x2="{dim_dr[0]:.1f}" y2="{dim_dr[1]:.1f}" '
+            f'stroke="{palette.line_secondary}" stroke-width="0.6" />',
+            f'      <circle cx="{dim_dl[0]:.1f}" cy="{dim_dl[1]:.1f}" r="1.4" '
+            f'fill="{palette.line_secondary}" />',
+            f'      <circle cx="{dim_dr[0]:.1f}" cy="{dim_dr[1]:.1f}" r="1.4" '
+            f'fill="{palette.line_secondary}" />',
+            f'      <text x="{dim_mid[0]:.1f}" y="{dim_mid[1] + 2.8:.1f}" '
+            f'text-anchor="middle" class="t-mono" font-size="8" '
+            f'fill="{palette.ink_callout}" '
+            f'transform="rotate({_KASA_TILT_DEG:.1f} {dim_mid[0]:.1f} {dim_mid[1]:.1f})">'
+            f"184.0</text>",
+            f'      <line x1="{ang_v[0]:.1f}" y1="{ang_v[1]:.1f}" '
+            f'x2="{ang_v[0] - 28.0:.1f}" y2="{ang_v[1]:.1f}" '
+            f'stroke="{palette.line_secondary}" stroke-width="0.55" stroke-dasharray="2 2" />',
+            f'      <line x1="{ang_v[0]:.1f}" y1="{ang_v[1]:.1f}" '
+            f'x2="{ang_v[0] - 27.1:.1f}" y2="{ang_v[1] - 7.0:.1f}" '
+            f'stroke="{palette.line_secondary}" stroke-width="0.55" />',
+            f'      <path d="M {ang_v[0] - 21.0:.1f} {ang_v[1]:.1f} '
+            f'A 21 21 0 0 1 {ang_v[0] - 20.3:.1f} {ang_v[1] - 5.3:.1f}" '
+            f'fill="none" stroke="{palette.line_secondary}" stroke-width="0.65" />',
+            f'      <text x="{ang_v[0] - 32.0:.1f}" y="{ang_v[1] - 2.0:.1f}" '
+            f'text-anchor="end" class="t-mono" font-size="7.5" '
+            f'fill="{palette.ink_callout}">14.5°</text>',
             "    </g>",
-            '    <g class="kido-inner">',
-            f'      <circle cx="676" cy="132" r="68" fill="none" '
-            f'stroke="{palette.seal_ring}" stroke-width="1.25" '
-            f'stroke-opacity="0.72" stroke-dasharray="48 16 14 16" />',
-            f'      <path d="{inner_ticks}" fill="none" '
-            f'stroke="{palette.seal_ring}" stroke-width="1.5" stroke-linecap="round" />',
+            "  </g>",
+        ]
+    )
+
+
+def _render_sensu_schematic(palette: ThemePalette) -> tuple[str, str]:
+    cx, cy = _SENSU_CX, _SENSU_CY
+    start_deg = -119.0
+    span_deg = 74.0
+    rib_count = 9
+    r_outer = 96.0
+    r_inner = 46.0
+    r_mid = 71.0
+
+    angles = [
+        math.radians(start_deg + (span_deg * i) / (rib_count - 1))
+        for i in range(rib_count)
+    ]
+
+    ribs: list[str] = []
+    outer_zig: list[str] = []
+    inner_zig: list[str] = []
+    for idx, rad in enumerate(angles):
+        ox = cx + r_outer * math.cos(rad)
+        oy = cy + r_outer * math.sin(rad)
+        ix = cx + r_inner * math.cos(rad)
+        iy = cy + r_inner * math.sin(rad)
+        is_guard = idx in (0, rib_count - 1)
+        if is_guard:
+            sx = cx - 9.0 * math.cos(rad)
+            sy = cy - 9.0 * math.sin(rad)
+            ribs.append(
+                f'    <line x1="{sx:.1f}" y1="{sy:.1f}" x2="{ox:.1f}" y2="{oy:.1f}" '
+                f'stroke="{palette.line_secondary}" stroke-width="0.85" />'
+            )
+        else:
+            ribs.append(
+                f'    <line x1="{cx:.1f}" y1="{cy:.1f}" x2="{ox:.1f}" y2="{oy:.1f}" '
+                f'stroke="{palette.line_contour}" stroke-width="0.6" />'
+            )
+
+        prefix = "M" if idx == 0 else "L"
+        outer_zig.append(f"{prefix} {ox:.1f} {oy:.1f}")
+        inner_zig.append(f"{prefix} {ix:.1f} {iy:.1f}")
+
+        if idx < rib_count - 1:
+            mid_rad = (rad + angles[idx + 1]) / 2.0
+            mox = cx + (r_outer - 3.2) * math.cos(mid_rad)
+            moy = cy + (r_outer - 3.2) * math.sin(mid_rad)
+            mix = cx + (r_inner - 1.8) * math.cos(mid_rad)
+            miy = cy + (r_inner - 1.8) * math.sin(mid_rad)
+            outer_zig.append(f"L {mox:.1f} {moy:.1f}")
+            inner_zig.append(f"L {mix:.1f} {miy:.1f}")
+
+    p0_out = (cx + r_outer * math.cos(angles[0]), cy + r_outer * math.sin(angles[0]))
+    p1_out = (cx + r_outer * math.cos(angles[-1]), cy + r_outer * math.sin(angles[-1]))
+    p0_in = (cx + r_inner * math.cos(angles[0]), cy + r_inner * math.sin(angles[0]))
+    p1_in = (cx + r_inner * math.cos(angles[-1]), cy + r_inner * math.sin(angles[-1]))
+    p0_mid = (cx + r_mid * math.cos(angles[0]), cy + r_mid * math.sin(angles[0]))
+    p1_mid = (cx + r_mid * math.cos(angles[-1]), cy + r_mid * math.sin(angles[-1]))
+
+    r_ang = 30.0
+    a0 = (cx + r_ang * math.cos(angles[0]), cy + r_ang * math.sin(angles[0]))
+    a1 = (cx + r_ang * math.cos(angles[-1]), cy + r_ang * math.sin(angles[-1]))
+    mid_ang = (angles[0] + angles[-1]) / 2.0
+    ang_lbl = (cx + (r_ang - 10.0) * math.cos(mid_ang), cy + (r_ang - 10.0) * math.sin(mid_ang))
+
+    outer_arc_d = (
+        f"M {p0_out[0]:.1f} {p0_out[1]:.1f} "
+        f"A {r_outer:.1f} {r_outer:.1f} 0 0 1 {p1_out[0]:.1f} {p1_out[1]:.1f}"
+    )
+
+    svg_group = "\n".join(
+        [
+            '  <g aria-label="Sensu Folding Fan Geometry">',
+            *ribs,
+            f'    <path d="{outer_arc_d}" fill="none" stroke="{palette.line_contour}" '
+            f'stroke-width="0.55" stroke-dasharray="3 3" />',
+            f'    <path d="{" ".join(outer_zig)}" fill="none" '
+            f'stroke="{palette.line_secondary}" stroke-width="0.8" stroke-linejoin="miter" />',
+            f'    <path d="M {p0_mid[0]:.1f} {p0_mid[1]:.1f} '
+            f'A {r_mid:.1f} {r_mid:.1f} 0 0 1 {p1_mid[0]:.1f} {p1_mid[1]:.1f}" '
+            f'fill="none" stroke="{palette.line_contour}" stroke-width="0.45" '
+            f'stroke-dasharray="2 4" />',
+            f'    <path d="M {p0_in[0]:.1f} {p0_in[1]:.1f} '
+            f'A {r_inner:.1f} {r_inner:.1f} 0 0 1 {p1_in[0]:.1f} {p1_in[1]:.1f}" '
+            f'fill="none" stroke="{palette.line_contour}" stroke-width="0.5" />',
+            f'    <path d="{" ".join(inner_zig)}" fill="none" '
+            f'stroke="{palette.line_secondary}" stroke-width="0.7" stroke-linejoin="miter" />',
+            f'    <path d="M {a0[0]:.1f} {a0[1]:.1f} '
+            f'A {r_ang:.1f} {r_ang:.1f} 0 0 1 {a1[0]:.1f} {a1[1]:.1f}" '
+            f'fill="none" stroke="{palette.line_secondary}" stroke-width="0.55" />',
+            f'    <rect x="{ang_lbl[0] - 12.0:.1f}" y="{ang_lbl[1] - 4.8:.1f}" '
+            f'width="24.0" height="9.6" fill="{palette.bg_canvas}" />',
+            f'    <text x="{ang_lbl[0]:.1f}" y="{ang_lbl[1] + 2.5:.1f}" '
+            f'text-anchor="middle" class="t-mono" font-size="7.5" '
+            f'fill="{palette.ink_callout}">74.0°</text>',
+            f'    <circle cx="{cx:.1f}" cy="{cy:.1f}" r="4.0" fill="{palette.bg_canvas}" '
+            f'stroke="{palette.line_primary}" stroke-width="0.85" />',
+            f'    <circle cx="{cx:.1f}" cy="{cy:.1f}" r="1.5" fill="none" '
+            f'stroke="{palette.line_secondary}" stroke-width="0.6" />',
+            "  </g>",
+        ]
+    )
+    return svg_group, outer_arc_d
+
+
+def _render_benihime_shikomizue(palette: ThemePalette) -> str:
+    tip = _blade_pt(0.0, -1.2)
+    yok_top = _blade_pt(18.0, -5.0)
+    yok_bot = _blade_pt(18.0, 5.4)
+    mid_top = _blade_pt(94.0, -4.4)
+    mid_bot = _blade_pt(94.0, 7.2)
+    hab_top_l = _blade_pt(170.0, -5.4)
+    hab_bot_l = _blade_pt(170.0, 6.2)
+
+    blade_outline_d = (
+        f"M {tip[0]} {tip[1]} "
+        f"Q {_blade_pt(7.0, -4.8)[0]} {_blade_pt(7.0, -4.8)[1]} {yok_top[0]} {yok_top[1]} "
+        f"Q {mid_top[0]} {mid_top[1]} {hab_top_l[0]} {hab_top_l[1]} "
+        f"L {hab_bot_l[0]} {hab_bot_l[1]} "
+        f"Q {mid_bot[0]} {mid_bot[1]} {yok_bot[0]} {yok_bot[1]} "
+        f"Q {_blade_pt(8.0, 3.8)[0]} {_blade_pt(8.0, 3.8)[1]} {tip[0]} {tip[1]} Z"
+    )
+
+    shinogi_d = (
+        f"M {_blade_pt(16.0, -1.6)[0]} {_blade_pt(16.0, -1.6)[1]} "
+        f"Q {_blade_pt(94.0, -0.8)[0]} {_blade_pt(94.0, -0.8)[1]} "
+        f"{_blade_pt(170.0, -1.7)[0]} {_blade_pt(170.0, -1.7)[1]}"
+    )
+    hamon_d = (
+        f"M {_blade_pt(20.0, 3.0)[0]} {_blade_pt(20.0, 3.0)[1]} "
+        f"Q {_blade_pt(94.0, 4.4)[0]} {_blade_pt(94.0, 4.4)[1]} "
+        f"{_blade_pt(168.0, 3.6)[0]} {_blade_pt(168.0, 3.6)[1]}"
+    )
+
+    spine_ticks: list[str] = []
+    for s in range(28, 164, 16):
+        p_a = _blade_pt(float(s), -4.8)
+        p_b = _blade_pt(float(s) + 3.0, -1.6)
+        spine_ticks.append(
+            f'    <line x1="{p_a[0]}" y1="{p_a[1]}" x2="{p_b[0]}" y2="{p_b[1]}" '
+            f'stroke="{palette.line_contour}" stroke-width="0.45" />'
+        )
+
+    hab_pts = [
+        _blade_pt(170.0, -6.5),
+        _blade_pt(186.0, -7.2),
+        _blade_pt(186.0, 7.6),
+        _blade_pt(170.0, 7.0),
+    ]
+    hab_poly = " ".join(f"{x},{y}" for x, y in hab_pts)
+    hab_grooves: list[str] = []
+    for gn in (-3.6, 0.2, 3.8):
+        g0 = _blade_pt(172.0, gn)
+        g1 = _blade_pt(184.0, gn)
+        hab_grooves.append(
+            f'    <line x1="{g0[0]}" y1="{g0[1]}" x2="{g1[0]}" y2="{g1[1]}" '
+            f'stroke="{palette.line_secondary}" stroke-width="0.5" />'
+        )
+
+    axis_0 = _blade_pt(186.0, 0.2)
+    axis_1 = _blade_pt(254.0, 0.2)
+
+    tang_pts = [
+        _blade_pt(194.0, -3.6),
+        _blade_pt(232.0, -2.5),
+        _blade_pt(237.0, 0.2),
+        _blade_pt(232.0, 2.9),
+        _blade_pt(194.0, 4.0),
+    ]
+    tang_poly = " ".join(f"{x},{y}" for x, y in tang_pts)
+    tang_marks: list[str] = []
+    for s in (200.0, 206.0, 212.0, 224.0):
+        t0 = _blade_pt(s, -2.8)
+        t1 = _blade_pt(s + 3.0, 3.0)
+        tang_marks.append(
+            f'    <line x1="{t0[0]}" y1="{t0[1]}" x2="{t1[0]}" y2="{t1[1]}" '
+            f'stroke="{palette.line_contour}" stroke-width="0.5" />'
+        )
+    hole_c = _blade_pt(218.0, 0.2)
+    pin_axis_0 = _blade_pt(218.0, 4.2)
+    pin_axis_1 = _blade_pt(218.0, 21.0)
+    pin_pts = [
+        _blade_pt(216.2, 22.0),
+        _blade_pt(219.8, 22.0),
+        _blade_pt(219.4, 30.5),
+        _blade_pt(216.6, 30.5),
+    ]
+    pin_poly = " ".join(f"{x},{y}" for x, y in pin_pts)
+
+    cane_pts = [
+        _blade_pt(248.0, -8.4),
+        _blade_pt(378.0, -8.4),
+        _blade_pt(390.0, -7.2),
+        _blade_pt(390.0, 7.6),
+        _blade_pt(378.0, 8.8),
+        _blade_pt(248.0, 8.8),
+    ]
+    cane_poly = " ".join(f"{x},{y}" for x, y in cane_pts)
+    bore_top_0, bore_top_1 = _blade_pt(250.0, -4.4), _blade_pt(374.0, -4.4)
+    bore_bot_0, bore_bot_1 = _blade_pt(250.0, 4.8), _blade_pt(374.0, 4.8)
+
+    rings: list[str] = []
+    for station, rx_r, stroke_c, sw in (
+        (248.0, 3.4, palette.line_primary, "1.0"),
+        (262.0, 3.0, palette.line_primary, "0.8"),
+        (294.0, 2.8, palette.line_secondary, "0.65"),
+        (328.0, 2.8, palette.line_secondary, "0.65"),
+        (362.0, 2.8, palette.line_secondary, "0.65"),
+        (378.0, 2.8, palette.line_primary, "0.85"),
+    ):
+        rc = _blade_pt(station, 0.2)
+        rings.append(
+            f'    <ellipse cx="{rc[0]}" cy="{rc[1]}" rx="{rx_r}" ry="8.5" '
+            f'fill="none" stroke="{stroke_c}" stroke-width="{sw}" '
+            f'transform="rotate({_BLADE_ANGLE_DEG:.1f} {rc[0]} {rc[1]})" />'
+        )
+
+    ferrule_ticks: list[str] = []
+    for s in range(251, 262, 3):
+        f0 = _blade_pt(float(s), -8.2)
+        f1 = _blade_pt(float(s), -5.0)
+        f2 = _blade_pt(float(s), 5.4)
+        f3 = _blade_pt(float(s), 8.6)
+        ferrule_ticks.append(
+            f'    <line x1="{f0[0]}" y1="{f0[1]}" x2="{f1[0]}" y2="{f1[1]}" '
+            f'stroke="{palette.line_secondary}" stroke-width="0.5" />'
+        )
+        ferrule_ticks.append(
+            f'    <line x1="{f2[0]}" y1="{f2[1]}" x2="{f3[0]}" y2="{f3[1]}" '
+            f'stroke="{palette.line_secondary}" stroke-width="0.5" />'
+        )
+
+    cutaway_ticks: list[str] = []
+    for s in range(268, 290, 5):
+        c0 = _blade_pt(float(s), -8.2)
+        c1 = _blade_pt(float(s) + 3.0, -4.6)
+        c2 = _blade_pt(float(s), 5.0)
+        c3 = _blade_pt(float(s) + 3.0, 8.6)
+        cutaway_ticks.append(
+            f'    <line x1="{c0[0]}" y1="{c0[1]}" x2="{c1[0]}" y2="{c1[1]}" '
+            f'stroke="{palette.line_contour}" stroke-width="0.5" />'
+        )
+        cutaway_ticks.append(
+            f'    <line x1="{c2[0]}" y1="{c2[1]}" x2="{c3[0]}" y2="{c3[1]}" '
+            f'stroke="{palette.line_contour}" stroke-width="0.5" />'
+        )
+
+    pommel_ring = _blade_pt(393.5, 0.2)
+
+    dim_ext_l0, dim_ext_l1 = _blade_pt(0.0, -9.0), _blade_pt(0.0, -29.0)
+    dim_ext_r0, dim_ext_r1 = _blade_pt(262.0, -12.0), _blade_pt(262.0, -29.0)
+    dim_l, dim_r = _blade_pt(0.0, -25.0), _blade_pt(262.0, -25.0)
+    dim_gl, dim_gr = _blade_pt(108.0, -25.0), _blade_pt(154.0, -25.0)
+    dim_mid = _blade_pt(131.0, -25.0)
+
+    return "\n".join(
+        [
+            '  <g aria-label="Exploded Benihime Shikomizue Blueprint">',
+            f'    <path d="{blade_outline_d}" fill="{palette.bg_canvas}" '
+            f'fill-opacity="0.88" stroke="{palette.line_primary}" stroke-width="1.15" '
+            f'stroke-linejoin="round" />',
+            f'    <line x1="{yok_top[0]}" y1="{yok_top[1]}" x2="{yok_bot[0]}" y2="{yok_bot[1]}" '
+            f'stroke="{palette.line_secondary}" stroke-width="0.65" />',
+            f'    <path d="{shinogi_d}" fill="none" stroke="{palette.line_primary}" '
+            f'stroke-width="0.6" opacity="0.88" />',
+            f'    <path d="{hamon_d}" fill="none" stroke="{palette.line_secondary}" '
+            f'stroke-width="0.5" stroke-dasharray="4 3" />',
+            *spine_ticks,
+            f'    <polygon points="{hab_poly}" fill="{palette.bg_canvas}" '
+            f'stroke="{palette.line_primary}" stroke-width="1.05" stroke-linejoin="round" />',
+            *hab_grooves,
+            f'    <line x1="{axis_0[0]}" y1="{axis_0[1]}" x2="{axis_1[0]}" y2="{axis_1[1]}" '
+            f'stroke="{palette.line_secondary}" stroke-width="0.65" stroke-dasharray="3 3" />',
+            f'    <polygon points="{tang_poly}" fill="{palette.bg_canvas}" '
+            f'stroke="{palette.line_primary}" stroke-width="0.9" stroke-linejoin="round" />',
+            *tang_marks,
+            f'    <circle cx="{hole_c[0]}" cy="{hole_c[1]}" r="2.0" fill="{palette.bg_canvas}" '
+            f'stroke="{palette.line_primary}" stroke-width="0.75" />',
+            f'    <line x1="{pin_axis_0[0]}" y1="{pin_axis_0[1]}" '
+            f'x2="{pin_axis_1[0]}" y2="{pin_axis_1[1]}" '
+            f'stroke="{palette.line_secondary}" stroke-width="0.55" stroke-dasharray="2 2.5" />',
+            f'    <polygon points="{pin_poly}" fill="{palette.bg_canvas}" '
+            f'stroke="{palette.line_secondary}" stroke-width="0.8" />',
+            f'    <polygon points="{cane_poly}" fill="{palette.bg_canvas}" '
+            f'fill-opacity="0.92" stroke="{palette.line_primary}" stroke-width="1.1" '
+            f'stroke-linejoin="round" />',
+            f'    <line x1="{bore_top_0[0]}" y1="{bore_top_0[1]}" '
+            f'x2="{bore_top_1[0]}" y2="{bore_top_1[1]}" '
+            f'stroke="{palette.line_secondary}" stroke-width="0.65" stroke-dasharray="5 3" />',
+            f'    <line x1="{bore_bot_0[0]}" y1="{bore_bot_0[1]}" '
+            f'x2="{bore_bot_1[0]}" y2="{bore_bot_1[1]}" '
+            f'stroke="{palette.line_secondary}" stroke-width="0.65" stroke-dasharray="5 3" />',
+            *ferrule_ticks,
+            *cutaway_ticks,
+            *rings,
+            f'    <circle cx="{pommel_ring[0]}" cy="{pommel_ring[1]}" r="2.6" '
+            f'fill="none" stroke="{palette.line_secondary}" stroke-width="0.75" />',
+            '    <g aria-hidden="true">',
+            f'      <line x1="{dim_ext_l0[0]}" y1="{dim_ext_l0[1]}" '
+            f'x2="{dim_ext_l1[0]}" y2="{dim_ext_l1[1]}" '
+            f'stroke="{palette.line_secondary}" stroke-width="0.55" />',
+            f'      <line x1="{dim_ext_r0[0]}" y1="{dim_ext_r0[1]}" '
+            f'x2="{dim_ext_r1[0]}" y2="{dim_ext_r1[1]}" '
+            f'stroke="{palette.line_secondary}" stroke-width="0.55" />',
+            f'      <line x1="{dim_l[0]}" y1="{dim_l[1]}" x2="{dim_gl[0]}" y2="{dim_gl[1]}" '
+            f'stroke="{palette.line_secondary}" stroke-width="0.6" />',
+            f'      <line x1="{dim_gr[0]}" y1="{dim_gr[1]}" x2="{dim_r[0]}" y2="{dim_r[1]}" '
+            f'stroke="{palette.line_secondary}" stroke-width="0.6" />',
+            f'      <circle cx="{dim_l[0]}" cy="{dim_l[1]}" r="1.4" '
+            f'fill="{palette.line_secondary}" />',
+            f'      <circle cx="{dim_r[0]}" cy="{dim_r[1]}" r="1.4" '
+            f'fill="{palette.line_secondary}" />',
+            f'      <text x="{dim_mid[0]}" y="{dim_mid[1] + 2.8:.1f}" '
+            f'text-anchor="middle" class="t-mono" font-size="8" '
+            f'fill="{palette.ink_callout}" '
+            f'transform="rotate({_BLADE_ANGLE_DEG:.1f} {dim_mid[0]} {dim_mid[1]})">'
+            f"262.4</text>",
             "    </g>",
-            _render_kasa_hat(palette),
-            '    <g class="impact-ring">',
-            f'      <circle cx="676" cy="132" r="68" fill="none" '
-            f'stroke="{palette.accent_benihime}" stroke-width="3.0" />',
-            f'      <circle cx="676" cy="132" r="65" fill="none" '
-            f'stroke="{palette.stripe_b}" stroke-width="1.1" />',
+            "  </g>",
+        ]
+    )
+
+
+def _render_vermilion_trace(palette: ThemePalette, sensu_outer_arc_d: str) -> str:
+    trace_d = "M 366 212 Q 486 168 726 98"
+    ix, iy = 486.0, 168.0
+    return "\n".join(
+        [
+            '  <g aria-label="Benihime Vermilion Signal Trace">',
+            f'    <path class="benihime-trace" d="{trace_d}" fill="none" '
+            f'stroke="{palette.signal_vermilion_soft}" stroke-width="2.8" '
+            f'stroke-opacity="0.28" stroke-linecap="round" stroke-dasharray="400" />',
+            f'    <path class="benihime-trace" d="{trace_d}" fill="none" '
+            f'stroke="{palette.signal_vermilion}" stroke-width="1.35" '
+            f'stroke-linecap="round" stroke-dasharray="400" />',
+            f'    <path class="signal-packet-a" d="{trace_d}" fill="none" '
+            f'stroke="{palette.signal_vermilion}" stroke-width="2.0" '
+            f'stroke-linecap="round" stroke-dasharray="14 260" />',
+            f'    <path class="signal-packet-b" d="{sensu_outer_arc_d}" fill="none" '
+            f'stroke="{palette.signal_vermilion}" stroke-width="1.45" '
+            f'stroke-linecap="round" stroke-dasharray="14 260" />',
+            '    <g class="impact-reticle">',
+            f'      <circle cx="{ix:.1f}" cy="{iy:.1f}" r="11.0" fill="none" '
+            f'stroke="{palette.signal_vermilion}" stroke-width="0.9" />',
+            f'      <path d="M {ix - 17:.1f} {iy:.1f} L {ix - 6:.1f} {iy:.1f} '
+            f'M {ix + 6:.1f} {iy:.1f} L {ix + 17:.1f} {iy:.1f} '
+            f'M {ix:.1f} {iy - 17:.1f} L {ix:.1f} {iy - 6:.1f} '
+            f'M {ix:.1f} {iy + 6:.1f} L {ix:.1f} {iy + 17:.1f}" '
+            f'stroke="{palette.signal_vermilion}" stroke-width="0.9" />',
             "    </g>",
-            f'    <path class="benihime-slash" d="{slash_d}" fill="none" '
-            f'stroke="{palette.accent_benihime}" stroke-width="5.5" '
-            f'stroke-opacity="0.24" stroke-linecap="round" stroke-dasharray="240" />',
-            f'    <path class="benihime-slash" d="{slash_d}" fill="none" '
-            f'stroke="url(#hero-benihime-grad)" stroke-width="2.4" '
-            f'stroke-linecap="round" stroke-dasharray="240" />',
-            _diamond_mote(592, 86, 4.4, palette.accent_jade, "mote-a"),
-            _diamond_mote(758, 174, 3.8, palette.accent_amber, "mote-b"),
-            _diamond_mote(744, 72, 3.2, palette.accent_jade, "mote-c"),
-            f'    <text x="676" y="236" text-anchor="middle" class="t-mono" '
-            f'font-size="9.5" font-weight="600" letter-spacing="1.8" '
-            f'fill="{palette.ink_muted}">紅姫 // 01</text>',
+            f'    <circle cx="{ix:.1f}" cy="{iy:.1f}" r="3.2" fill="{palette.bg_canvas}" '
+            f'stroke="{palette.signal_vermilion}" stroke-width="1.0" />',
+            f'    <circle cx="{ix:.1f}" cy="{iy:.1f}" r="1.1" '
+            f'fill="{palette.signal_vermilion}" />',
+            "  </g>",
+        ]
+    )
+
+
+def _render_callouts(palette: ThemePalette) -> str:
+    rib_phi = 5.0 * math.pi / 7.0
+    rib_lx = _KASA_CX + 51.0 * math.cos(rib_phi)
+    rib_ly = 144.0 + 11.8 * math.sin(rib_phi)
+    rib_anchor = _kasa_world_pt(rib_lx, rib_ly)
+
+    brim_phi = math.radians(150.0)
+    brim_lx = _KASA_CX + 95.0 * math.cos(brim_phi)
+    brim_ly = 204.0 + 25.5 * math.sin(brim_phi)
+    brim_anchor = _kasa_world_pt(brim_lx, brim_ly)
+
+    blade_anchor = _blade_pt(98.0, -4.6)
+
+    sensu_rad = math.radians(-119.0 + (74.0 * 6.0) / 8.0)
+    sensu_ax = round(_SENSU_CX + 96.0 * math.cos(sensu_rad), 1)
+    sensu_ay = round(_SENSU_CY + 96.0 * math.sin(sensu_rad), 1)
+
+    collar_anchor = _blade_pt(262.0, 8.4)
+    return "\n".join(
+        [
+            cad_callout(
+                rib_anchor[0],
+                rib_anchor[1],
+                148.0,
+                84.0,
+                "U-01  Kasa crown rib",
+                palette,
+                anchor="end",
+                sublabel="striped panel · hatched",
+            ),
+            cad_callout(
+                brim_anchor[0],
+                brim_anchor[1],
+                128.0,
+                250.0,
+                "U-02  Brim contour",
+                palette,
+                anchor="end",
+                sublabel="tangent 14.5°",
+            ),
+            cad_callout(
+                blade_anchor[0],
+                blade_anchor[1],
+                434.0,
+                84.0,
+                "B-01  Benihime axis",
+                palette,
+                anchor="end",
+                sublabel="x 0486 y 0168",
+            ),
+            cad_callout(
+                sensu_ax,
+                sensu_ay,
+                664.0,
+                68.0,
+                "S-03  Sensu arc · 74.0°",
+                palette,
+                anchor="start",
+            ),
+            cad_callout(
+                collar_anchor[0],
+                collar_anchor[1],
+                684.0,
+                214.0,
+                "B-02  Shirasaya collar",
+                palette,
+                anchor="start",
+                sublabel="cutaway tang",
+            ),
+        ]
+    )
+
+
+def _render_editorial_footer(profile: ProfileData, palette: ThemePalette) -> str:
+    line_one, line_two = _split_editorial_copy(
+        profile.identity.subtitle,
+        profile.identity.tagline,
+    )
+    byline = (
+        f"{profile.identity.display_name}\u00a0\u00a0·\u00a0\u00a0"
+        "Detection Engineering\u00a0\u00a0·\u00a0\u00a0"
+        "Threat Hunting\u00a0\u00a0·\u00a0\u00a0Agentic AI"
+    )
+    legend_y = 372.0
+    glyph_cy = legend_y - 3.2
+    return "\n".join(
+        [
+            f'  <line x1="28" y1="302" x2="812" y2="302" '
+            f'stroke="{palette.rule_faint}" stroke-width="0.6" />',
+            '  <g aria-label="Editorial Manifesto">',
+            f'    <text x="28" y="328" class="t-mono" font-size="13" '
+            f'fill="{palette.ink_primary}">{esc(line_one)}</text>',
+            f'    <text x="28" y="347" class="t-mono" font-size="13" '
+            f'fill="{palette.ink_primary}">{esc(line_two)}</text>',
+            f'    <text x="28" y="372" class="t-mono" font-size="9.5" '
+            f'fill="{palette.ink_muted}">{esc(byline)}</text>',
+            "  </g>",
+            '  <g aria-label="Domain Legend">',
+            glyph_triangle(572.0, glyph_cy, 6.0, palette.signal_vermilion),
+            f'    <text x="580" y="{legend_y:.1f}" class="t-mono" font-size="9.5" '
+            f'fill="{palette.ink_secondary}">Detection</text>',
+            glyph_square(652.0, glyph_cy, 5.6, palette.ink_primary),
+            f'    <text x="660" y="{legend_y:.1f}" class="t-mono" font-size="9.5" '
+            f'fill="{palette.ink_secondary}">Agent Skills</text>',
+            glyph_circle(745.0, glyph_cy, 6.0, palette.signal_slate),
+            f'    <text x="753" y="{legend_y:.1f}" class="t-mono" font-size="9.5" '
+            f'fill="{palette.ink_secondary}">Applied ML</text>',
             "  </g>",
         ]
     )
@@ -233,207 +768,97 @@ def _render_focal_emblem(palette: ThemePalette) -> str:
 def render_hero(profile: ProfileData, theme: ThemeName) -> str:
     spec = CANVAS_SPECS["hero"]
     palette = get_palette(theme)
-    line_one, line_two_prefix, line_two_highlight = _split_tagline(profile.identity.tagline)
-    role_text = truncate_text(profile.identity.role_line, 64)
-
-    crown_clip_d = (
-        "M 638 136 L 644 108 C 646 98 658 94 676 94 "
-        "C 694 94 706 98 708 108 L 714 136 Q 676 142 638 136 Z"
-    )
-    brim_clip_d = (
-        "M 636 136 L 617 148 Q 676 161 735 148 "
-        "L 716 136 Q 676 144 636 136 Z"
-    )
+    sensu_svg, sensu_outer_arc_d = _render_sensu_schematic(palette)
 
     defs_body = "\n".join(
         [
-            frame_defs("hero", spec, palette),
-            '    <clipPath id="hero-trim-clip">',
-            '      <rect x="28" y="19" width="88" height="7" rx="2" />',
+            '    <clipPath id="hero-draft-zone">',
+            '      <rect x="28" y="50" width="784" height="246" />',
             "    </clipPath>",
-            '    <clipPath id="hero-shoji-clip">',
-            '      <circle cx="676" cy="132" r="86" />',
-            "    </clipPath>",
-            '    <clipPath id="hero-kasa-crown-clip">',
-            f'      <path d="{crown_clip_d}" />',
-            "    </clipPath>",
-            '    <clipPath id="hero-kasa-brim-clip">',
-            f'      <path d="{brim_clip_d}" />',
-            "    </clipPath>",
-            '    <radialGradient id="hero-shoji-grad" cx="50%" cy="50%" r="50%">',
-            f'      <stop offset="0%" stop-color="{palette.shoji_glow}" '
-            f'stop-opacity="{palette.shoji_glow_opacity}" />',
-            f'      <stop offset="55%" stop-color="{palette.shoji_glow}" stop-opacity="0.06" />',
-            f'      <stop offset="100%" stop-color="{palette.shoji_glow}" stop-opacity="0" />',
-            "    </radialGradient>",
-            '    <linearGradient id="hero-benihime-grad" x1="0%" y1="100%" x2="100%" y2="0%">',
-            f'      <stop offset="0%" stop-color="{palette.accent_benihime}" stop-opacity="0.18" />',
-            f'      <stop offset="35%" stop-color="{palette.accent_benihime}" stop-opacity="1" />',
-            f'      <stop offset="78%" stop-color="{palette.accent_benihime}" stop-opacity="1" />',
-            f'      <stop offset="100%" stop-color="{palette.stripe_b}" stop-opacity="0.95" />',
-            "    </linearGradient>",
+            '    <pattern id="hero-hatch-sage" width="4.5" height="4.5" '
+            'patternUnits="userSpaceOnUse" patternTransform="rotate(45)">',
+            f'      <line x1="0" y1="0" x2="0" y2="4.5" '
+            f'stroke="{palette.hatch_dark}" stroke-width="0.65" opacity="0.55" />',
+            "    </pattern>",
         ]
     )
 
     style_css = f"""
-      @keyframes kasa-trim-slide {{
-        0% {{ opacity: 0; transform: translateX(-88px); }}
-        100% {{ opacity: 1; transform: translateX(0); }}
-      }}
-      @keyframes kasa-settle {{
-        0% {{ opacity: 0; transform: translateY(8px); }}
-        100% {{ opacity: 1; transform: translateY(0); }}
-      }}
-      @keyframes shoji-breathe {{
-        0%, 100% {{ opacity: 0.72; }}
-        50% {{ opacity: 1; }}
-      }}
-      @keyframes kido-orbit-cw {{
-        0% {{ transform: rotate(0deg); }}
-        100% {{ transform: rotate(360deg); }}
-      }}
-      @keyframes kido-orbit-ccw {{
-        0% {{ transform: rotate(0deg); }}
-        100% {{ transform: rotate(-360deg); }}
-      }}
-      @keyframes benihime-slash {{
-        0% {{ stroke-dashoffset: 240; opacity: 0; }}
-        12% {{ opacity: 1; }}
+      @keyframes benihime-strike {{
+        0% {{ stroke-dashoffset: 400; opacity: 0; }}
+        10% {{ opacity: 1; }}
         58% {{ stroke-dashoffset: 0; opacity: 1; }}
         64% {{ stroke-dashoffset: 0; opacity: 1; }}
-        100% {{ stroke-dashoffset: 0; opacity: 0.85; }}
+        100% {{ stroke-dashoffset: 0; opacity: 0.9; }}
       }}
-      @keyframes impact-frame {{
-        0%, 62% {{ opacity: 0; transform: scale(0.96); }}
-        65% {{ opacity: 0.92; transform: scale(1.06); }}
-        82% {{ opacity: 0.22; transform: scale(1.14); }}
-        100% {{ opacity: 0; transform: scale(1.16); }}
+      @keyframes impact-snap {{
+        0%, 62% {{ opacity: 0; transform: scale(0.72); }}
+        65% {{ opacity: 0.95; transform: scale(1.08); }}
+        69% {{ opacity: 0.92; transform: scale(1.08); }}
+        100% {{ opacity: 0.34; transform: scale(1); }}
       }}
-      @keyframes mote-drift {{
-        0%, 100% {{ transform: translateY(0px); }}
-        50% {{ transform: translateY(-5px); }}
+      @keyframes packet-flow {{
+        0% {{ stroke-dashoffset: 274; }}
+        100% {{ stroke-dashoffset: 0; }}
       }}
-      .kasa-trim-reveal {{
-        transform-box: fill-box;
-        transform-origin: left center;
-        animation: kasa-trim-slide {MOTION["reveal_duration"]} {EASE_OUT} 1 forwards;
+      .benihime-trace {{
+        stroke-dashoffset: 400;
+        animation: benihime-strike {MOTION["slash_duration"]} {EASE_OUT} 1 forwards;
       }}
-      .kasa-emblem {{
-        transform-box: fill-box;
-        transform-origin: center center;
-        animation: kasa-settle {MOTION["reveal_duration"]} {EASE_OUT} 1 forwards;
-      }}
-      .shoji-glow {{
-        animation: shoji-breathe {MOTION["shoji_breathe_duration"]} {EASE_IN_OUT} infinite;
-      }}
-      .kido-outer {{
-        transform-box: fill-box;
-        transform-origin: center center;
-        animation: kido-orbit-cw {MOTION["kido_orbit_duration"]} linear infinite;
-      }}
-      .kido-inner {{
-        transform-box: fill-box;
-        transform-origin: center center;
-        animation: kido-orbit-ccw {MOTION["kido_counter_duration"]} linear infinite;
-      }}
-      .benihime-slash {{
-        stroke-dashoffset: 240;
-        animation: benihime-slash {MOTION["slash_duration"]} {EASE_OUT} 1 forwards;
-      }}
-      .impact-ring {{
+      .impact-reticle {{
         transform-box: fill-box;
         transform-origin: center center;
         opacity: 0;
-        animation: impact-frame {MOTION["impact_duration"]} {EASE_OUT} 1 forwards;
+        animation: impact-snap {MOTION["impact_duration"]} {EASE_OUT} 1 forwards;
       }}
-      .mote-a {{
-        transform-box: fill-box;
-        transform-origin: center center;
-        animation: mote-drift {MOTION["mote_duration_a"]} {EASE_IN_OUT} infinite;
+      .signal-packet-a {{
+        stroke-dashoffset: 274;
+        animation: packet-flow {MOTION["trace_fast"]} linear infinite;
       }}
-      .mote-b {{
-        transform-box: fill-box;
-        transform-origin: center center;
-        animation: mote-drift {MOTION["mote_duration_b"]} {EASE_IN_OUT} infinite;
-      }}
-      .mote-c {{
-        transform-box: fill-box;
-        transform-origin: center center;
-        animation: mote-drift {MOTION["mote_duration_c"]} {EASE_IN_OUT} infinite;
+      .signal-packet-b {{
+        stroke-dashoffset: 274;
+        animation: packet-flow {MOTION["trace_slow"]} linear infinite;
       }}
     """.strip()
 
     reduced_motion_rules = """
-        .kasa-trim-reveal,
-        .kasa-emblem,
-        .kido-outer,
-        .kido-inner,
-        .mote-a,
-        .mote-b,
-        .mote-c {
-          opacity: 1 !important;
-          transform: none !important;
-        }
-        .shoji-glow {
-          opacity: 1 !important;
-        }
-        .benihime-slash {
+        .benihime-trace {
           opacity: 1 !important;
           stroke-dashoffset: 0 !important;
         }
-        .impact-ring {
-          opacity: 0 !important;
+        .impact-reticle {
+          opacity: 1 !important;
           transform: none !important;
+        }
+        .signal-packet-a,
+        .signal-packet-b {
+          opacity: 1 !important;
+          stroke-dashoffset: 0 !important;
         }
     """.strip()
 
     body = "\n".join(
         [
-            card_backdrop("hero", spec, palette, show_grid=True),
-            corner_reticles(spec, palette, inset=10, arm=7),
-            '  <g clip-path="url(#hero-trim-clip)">',
-            '    <g class="kasa-trim-reveal">',
-            kasa_stripe_trim(28, 20, palette, segments=8, seg_width=11.0, height=5.0),
-            "    </g>",
-            "  </g>",
-            f'  <text x="128" y="26" class="t-mono" font-size="10" font-weight="600" '
-            f'letter-spacing="1.4" fill="{palette.ink_muted}">'
-            f'<tspan fill="{palette.accent_emerald}">SEC-01</tspan>'
-            f" // AI × SECURITY · DETECTION FIRST</text>",
-            f'  <line x1="532" y1="30" x2="532" y2="234" stroke="{palette.border_subtle}" '
-            f'stroke-width="1" stroke-dasharray="2 4" stroke-opacity="0.7" />',
-            '  <g aria-label="Profile Identity">',
-            f'    <text x="28" y="86" class="t-sans">'
-            f'<tspan font-size="44" font-weight="800" letter-spacing="-1.2" '
-            f'fill="{palette.ink_primary}">{esc(profile.identity.login)}</tspan>'
-            f'<tspan dx="12" dy="-2" class="t-mono" font-size="13" font-weight="600" '
-            f'letter-spacing="1.4" fill="{palette.accent_emerald}">//</tspan>'
-            f'<tspan dx="10" class="t-mono" font-size="13" font-weight="600" '
-            f'letter-spacing="2.0" fill="{palette.ink_muted}">'
-            f"{esc(profile.identity.display_name.upper())}</tspan></text>",
-            f'    <text x="28" y="118" class="t-sans" font-size="14.5" font-weight="500" '
-            f'fill="{palette.ink_secondary}">{esc(line_one)}</text>',
-            f'    <text x="28" y="138" class="t-sans" font-size="14.5" font-weight="500" '
-            f'fill="{palette.ink_secondary}">{esc(line_two_prefix)}'
-            f'<tspan font-weight="600" fill="{palette.accent_jade}">'
-            f"{esc(line_two_highlight)}</tspan></text>",
-            f'    <text x="28" y="172" class="t-mono" font-size="11" font-weight="500" '
-            f'letter-spacing="0.9" fill="{palette.ink_muted}">{esc(role_text)}</text>',
-            "  </g>",
-            _render_micro_pills(palette, spec.outer_radius),
-            f'  <text x="28" y="242" class="t-mono" font-size="9.5" font-weight="500" '
-            f'letter-spacing="1.2" fill="{palette.ink_muted}">'
-            f"NLX64 RESEARCH LAB · AI-DRIVEN DEFENSE // KISUKE URAHARA EDITION</text>",
-            _render_focal_emblem(palette),
+            plate_backdrop(spec, palette),
+            registration_marks(spec, palette, inset=12),
+            _render_header(profile, palette),
+            _render_drafting_axes(palette),
+            _render_kasa_schematic(palette),
+            sensu_svg,
+            _render_benihime_shikomizue(palette),
+            _render_vermilion_trace(palette, sensu_outer_arc_d),
+            _render_callouts(palette),
+            _render_editorial_footer(profile, palette),
         ]
     )
 
     return svg_document(
         spec=spec,
-        title=f"{profile.identity.login} — {profile.identity.display_name} | AI × Security Hero",
+        title=f"{profile.identity.login} — {profile.identity.display_name} | Technical Drafting Schematic",
         desc=(
-            f"Kisuke Urahara editorial-tactical hero banner for "
-            f"{profile.identity.login} ({profile.identity.display_name})."
+            f"Exploded technical drafting schematic of Kisuke Urahara's Kasa, "
+            f"Benihime Shikomizue, and Sensu for {profile.identity.login} "
+            f"({profile.identity.display_name})."
         ),
         style_css=style_css,
         defs_body=defs_body,

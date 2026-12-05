@@ -330,9 +330,10 @@ def _assert_common_dom(
     failures: list[str] = []
     imgs = dom["imgs"]
 
-    if len(imgs) < len(SVG_MODULES):
+    if len(imgs) != len(SVG_MODULES):
         failures.append(
-            f"{flow_name}: expected at least {len(SVG_MODULES)} <img> elements, found {len(imgs)}"
+            f"{flow_name}: expected {len(SVG_MODULES)} <img> elements (matching SVG_MODULES), "
+            f"found {len(imgs)}"
         )
 
     for idx, img in enumerate(imgs, start=1):
@@ -463,7 +464,7 @@ def run_runtime_verification() -> dict[str, Any]:
                 expected_suffix="-dark.svg",
                 screenshot_path=ARTIFACTS_DIR / "proof-dark.png",
                 sample_times_ms=(120, 800),
-                settle_ms=1300,
+                settle_ms=1450,
             )
             if dark_data["motion"]["changed_pixels"] <= 0:
                 dark_failures.append(
@@ -482,7 +483,7 @@ def run_runtime_verification() -> dict[str, Any]:
                 expected_suffix="-light.svg",
                 screenshot_path=ARTIFACTS_DIR / "proof-light.png",
                 sample_times_ms=None,
-                settle_ms=1300,
+                settle_ms=1450,
             )
             flows["light_animated"] = light_data
             failures.extend(light_failures)

@@ -7,6 +7,7 @@ from src.data import build_profile
 from src.design.geometry import CANVAS_SPECS, concentric_radius
 from src.renderers import render_all_svgs, render_readme
 from src.shared.models import DataState, TelemetryMetrics
+from src.shared.paths import SVG_MODULES
 
 BAD_TEXT_RE = re.compile(r"\b(?:NaN|None|undefined)\b")
 
@@ -104,13 +105,43 @@ def _fixture_telemetry() -> list[tuple[str, TelemetryMetrics]]:
 
 def _check_geometry_invariants() -> list[str]:
     violations: list[str] = []
+
+    if set(CANVAS_SPECS.keys()) != set(SVG_MODULES):
+        violations.append(
+            f"geometry: CANVAS_SPECS keys {sorted(CANVAS_SPECS.keys())} "
+            f"do not match SVG_MODULES {sorted(SVG_MODULES)}"
+        )
+
     for mod, spec in CANVAS_SPECS.items():
+        radius_inset_8 = concentric_radius(spec.outer_radius, 8)
+        if radius_inset_8 < 0:
+            violations.append(
+                f"geometry[{mod}]: concentric_radius({spec.outer_radius}, 8) = {radius_inset_8} < 0"
+            )
         for inset in (0, 4, 8, 12, spec.padding, spec.outer_radius + 10):
             radius = concentric_radius(spec.outer_radius, inset)
-            if radius < 2:
+            if radius < 0:
+                violations.append(
+                    f"geometry[{mod}]: concentric_radius({spec.outer_radius}, {inset}) = {radius} < 0"
+                )
+            elif spec.outer_radius <= 0 and radius != 0:
+                violations.append(
+                    f"geometry[{mod}]: sharp drafting plate expected "
+                    f"concentric_radius({spec.outer_radius}, {inset}) == 0, got {radius}"
+                )
+            elif spec.outer_radius > 0 and radius < 2:
                 violations.append(
                     f"geometry[{mod}]: concentric_radius({spec.outer_radius}, {inset}) = {radius} < 2"
                 )
+
+    if concentric_radius(16, 8) != 8:
+        violations.append(
+            f"geometry: concentric_radius(16, 8) = {concentric_radius(16, 8)}, expected 8"
+        )
+    if concentric_radius(4, 8) != 2:
+        violations.append(
+            f"geometry: concentric_radius(4, 8) = {concentric_radius(4, 8)}, expected 2"
+        )
     return violations
 
 
@@ -140,6 +171,17 @@ def run() -> list[str]:
 
         if not readme.strip():
             violations.append(f"fixture[{fixture_name}]: render_readme returned empty text")
+
+        expected_filenames = {
+            f"{mod}-{theme}.svg"
+            for mod in SVG_MODULES
+            for theme in ("dark", "light")
+        }
+        if set(svgs.keys()) != expected_filenames:
+            violations.append(
+                f"fixture[{fixture_name}]: rendered SVG set {sorted(svgs.keys())} "
+                f"does not match expected {sorted(expected_filenames)}"
+            )
 
         for filename, svg_text in svgs.items():
             try:

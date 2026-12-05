@@ -12,15 +12,16 @@ class CanvasSpec:
 
 
 CANVAS_SPECS: dict[str, CanvasSpec] = {
-    "hero": CanvasSpec(width=840, height=264, outer_radius=16, padding=24),
-    "telemetry": CanvasSpec(width=840, height=224, outer_radius=16, padding=20),
-    "showcase": CanvasSpec(width=840, height=268, outer_radius=16, padding=20),
-    "capabilities": CanvasSpec(width=840, height=304, outer_radius=16, padding=20),
-    "footer": CanvasSpec(width=840, height=68, outer_radius=12, padding=16),
+    "hero": CanvasSpec(width=840, height=396, outer_radius=0, padding=24),
+    "telemetry": CanvasSpec(width=840, height=324, outer_radius=0, padding=24),
+    "index": CanvasSpec(width=840, height=318, outer_radius=0, padding=24),
+    "footer": CanvasSpec(width=840, height=54, outer_radius=0, padding=24),
 }
 
 
 def concentric_radius(outer: int, inset: int) -> int:
+    if outer <= 0:
+        return 0
     return max(2, outer - inset)
 
 
