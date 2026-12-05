@@ -1,0 +1,175 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="224" viewBox="0 0 840 224" role="img" aria-label="NLx64 Operations Telemetry">
+  <title>NLx64 Operations Telemetry</title>
+  <desc>Live engineering telemetry, domain distribution, and 12-month public cadence.</desc>
+  <style><![CDATA[
+.t-sans { font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+      .t-mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; font-variant-numeric: tabular-nums; }
+      .tel-num { font-variant-numeric: tabular-nums; }
+      @keyframes telGrowX {
+        from { transform: scaleX(0); }
+        to { transform: scaleX(1); }
+      }
+      @keyframes telGrowY {
+        from { transform: scaleY(0); }
+        to { transform: scaleY(1); }
+      }
+      @keyframes telDotPulse {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.45; transform: scale(0.86); }
+      }
+      .tel-dot-live {
+        transform-box: fill-box;
+        transform-origin: center center;
+        animation: telDotPulse 6.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+      }
+      .tel-bar {
+        transform: scaleX(0);
+        transform-box: fill-box;
+        transform-origin: left center;
+        animation: telGrowX 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+      .tel-bar-0 { animation-delay: 0.06s; }
+      .tel-bar-1 { animation-delay: 0.14s; }
+      .tel-bar-2 { animation-delay: 0.22s; }
+      .tel-bar-3 { animation-delay: 0.30s; }
+      .tel-seg-bar {
+        transform: scaleX(0);
+        transform-box: fill-box;
+        transform-origin: left center;
+        animation: telGrowX 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.18s forwards;
+      }
+      .tel-cadence {
+        transform: scaleY(0);
+        transform-box: fill-box;
+        transform-origin: center bottom;
+        animation: telGrowY 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+      .tel-cad-0 { animation-delay: 0.10s; }
+      .tel-cad-1 { animation-delay: 0.14s; }
+      .tel-cad-2 { animation-delay: 0.18s; }
+      .tel-cad-3 { animation-delay: 0.22s; }
+      .tel-cad-4 { animation-delay: 0.26s; }
+      .tel-cad-5 { animation-delay: 0.30s; }
+      .tel-cad-6 { animation-delay: 0.34s; }
+      .tel-cad-7 { animation-delay: 0.38s; }
+      .tel-cad-8 { animation-delay: 0.42s; }
+      .tel-cad-9 { animation-delay: 0.46s; }
+      .tel-cad-10 { animation-delay: 0.50s; }
+      .tel-cad-11 { animation-delay: 0.54s; }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+          transition: none !important;
+        }
+        .tel-bar, .tel-seg-bar, .tel-cadence, .tel-dot-live { opacity: 1 !important; transform: none !important; }
+      }
+  ]]></style>
+  <defs>
+    <clipPath id="telemetry-clip">
+      <rect x="0.5" y="0.5" width="839" height="223" rx="16" />
+    </clipPath>
+    <pattern id="telemetry-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#0F2E24" stroke-opacity="0.06" stroke-width="1" />
+    </pattern>
+    <clipPath id="tel-seg-clip">
+      <rect x="34" y="160" width="424" height="8" rx="4" />
+    </clipPath>
+  </defs>
+  <g clip-path="url(#telemetry-clip)">
+    <rect x="0" y="0" width="840" height="224" fill="#F8F6F1" />
+    <rect x="0" y="0" width="840" height="224" fill="url(#telemetry-grid)" />
+  </g>
+  <rect x="0.75" y="0.75" width="838.5" height="222.5" rx="16" fill="none" stroke="#DCD7CA" stroke-width="1.5" />
+  <g fill="none" stroke="#BFB8A6" stroke-width="1.25" stroke-linecap="square">
+    <path d="M 10 16 L 10 10 L 16 10" />
+    <path d="M 824 10 L 830 10 L 830 16" />
+    <path d="M 10 208 L 10 214 L 16 214" />
+    <path d="M 824 214 L 830 214 L 830 208" />
+  </g>
+  <g>
+    <rect x="20.0" y="21.0" width="3" height="11" rx="1.5" fill="#059669" />
+    <text x="30.0" y="30.0" class="t-mono" font-size="10.5" font-weight="600" letter-spacing="1.4" fill="#059669">SEC-02</text>
+    <text x="88.0" y="30.0" class="t-mono" font-size="10.5" font-weight="600" letter-spacing="1.4" fill="#557066">// OPERATIONS TELEMETRY</text>
+  </g>
+  <g>
+    <rect x="647.20" y="15.0" width="172.80" height="22.0" rx="6" fill="#E2F6EE" stroke="#059669" stroke-width="1" />
+    <circle cx="659.20" cy="26.0" r="3.2" fill="#059669" class="tel-dot-live" />
+    <text x="669.20" y="29.23" class="t-mono tel-num" font-size="9.5" font-weight="600" letter-spacing="0.5" fill="#059669">LIVE SYNC · 2026-12-05</text>
+  </g>
+  <g>
+    <rect x="20.00" y="46" width="191.00" height="76" rx="8" fill="#FFFFFF" stroke="#DCD7CA" stroke-width="1" />
+    <text x="34.00" y="63" class="t-mono" font-size="9.5" font-weight="600" letter-spacing="1.0" fill="#557066">RESEARCH RADAR</text>
+    <text x="34.00" y="93" class="t-mono tel-num" font-size="24" font-weight="700" fill="#0F2E24">513</text>
+    <text x="34.00" y="110" class="t-mono tel-num" font-size="9" letter-spacing="0.4" fill="#557066">TRACKED AI &amp; SEC REPOS</text>
+    <rect x="34.00" y="116" width="163.00" height="3" rx="1.5" fill="#DCD7CA" opacity="0.5" />
+    <rect x="34.00" y="116" width="163.00" height="3" rx="1.5" fill="#059669" class="tel-bar tel-bar-0" />
+  </g>
+  <g>
+    <rect x="223.00" y="46" width="191.00" height="76" rx="8" fill="#FFFFFF" stroke="#DCD7CA" stroke-width="1" />
+    <text x="237.00" y="63" class="t-mono" font-size="9.5" font-weight="600" letter-spacing="1.0" fill="#557066">PUBLIC COMMITS</text>
+    <text x="237.00" y="93" class="t-mono tel-num" font-size="24" font-weight="700" fill="#0F2E24">67</text>
+    <text x="237.00" y="110" class="t-mono tel-num" font-size="9" letter-spacing="0.4" fill="#557066">46 IN LAST 12M</text>
+    <rect x="237.00" y="116" width="163.00" height="3" rx="1.5" fill="#DCD7CA" opacity="0.5" />
+    <rect x="237.00" y="116" width="163.00" height="3" rx="1.5" fill="#0D9488" class="tel-bar tel-bar-1" />
+  </g>
+  <g>
+    <rect x="426.00" y="46" width="191.00" height="76" rx="8" fill="#FFFFFF" stroke="#DCD7CA" stroke-width="1" />
+    <text x="440.00" y="63" class="t-mono" font-size="9.5" font-weight="600" letter-spacing="1.0" fill="#557066">PUBLISHED STUDIES</text>
+    <text x="440.00" y="93" class="t-mono tel-num" font-size="24" font-weight="700" fill="#0F2E24">2</text>
+    <text x="440.00" y="110" class="t-mono tel-num" font-size="9" letter-spacing="0.4" fill="#557066">NLX64.GITHUB.IO/BLOG</text>
+    <rect x="440.00" y="116" width="163.00" height="3" rx="1.5" fill="#DCD7CA" opacity="0.5" />
+    <rect x="440.00" y="116" width="163.00" height="3" rx="1.5" fill="#E11D48" class="tel-bar tel-bar-2" />
+  </g>
+  <g>
+    <rect x="629.00" y="46" width="191.00" height="76" rx="8" fill="#FFFFFF" stroke="#DCD7CA" stroke-width="1" />
+    <text x="643.00" y="63" class="t-mono" font-size="9.5" font-weight="600" letter-spacing="1.0" fill="#557066">OPEN ARTIFACTS</text>
+    <text x="643.00" y="93" class="t-mono tel-num" font-size="24" font-weight="700" fill="#0F2E24">4</text>
+    <text x="643.00" y="110" class="t-mono tel-num" font-size="9" letter-spacing="0.4" fill="#557066">5 ★ · 9 FOLLOWERS</text>
+    <rect x="643.00" y="116" width="163.00" height="3" rx="1.5" fill="#DCD7CA" opacity="0.5" />
+    <rect x="643.00" y="116" width="163.00" height="3" rx="1.5" fill="#B45309" class="tel-bar tel-bar-3" />
+  </g>
+  <g>
+    <rect x="20" y="134" width="452" height="70" rx="8" fill="#FFFFFF" stroke="#DCD7CA" stroke-width="1" />
+    <text x="34" y="151" class="t-mono" font-size="9.5" font-weight="600" letter-spacing="1.0" fill="#557066">DOMAIN SIGNAL</text>
+    <text x="458" y="151" text-anchor="end" class="t-mono" font-size="9" letter-spacing="0.8" fill="#557066">VERIFIED STACK</text>
+    <rect x="34.0" y="160.0" width="424.0" height="8.0" rx="4" fill="#F0EDE4" />
+    <g clip-path="url(#tel-seg-clip)">
+      <g class="tel-seg-bar">
+        <rect x="34.00" y="160.0" width="146.30" height="8.0" fill="#059669" />
+        <rect x="182.30" y="160.0" width="125.40" height="8.0" fill="#E11D48" />
+        <rect x="309.70" y="160.0" width="104.50" height="8.0" fill="#B45309" />
+        <rect x="416.20" y="160.0" width="41.80" height="8.0" fill="#0D9488" />
+      </g>
+    </g>
+    <rect x="34.0" y="177.0" width="6" height="6" rx="1.5" fill="#059669" />
+    <text x="45.0" y="183.0" class="t-sans" font-size="10.5" fill="#2F4D42">Detection &amp; CQL</text>
+    <text x="236.0" y="183.0" text-anchor="end" class="t-mono tel-num" font-size="10" font-weight="600" fill="#0F2E24">35%</text>
+    <rect x="254.0" y="177.0" width="6" height="6" rx="1.5" fill="#E11D48" />
+    <text x="265.0" y="183.0" class="t-sans" font-size="10.5" fill="#2F4D42">Agentic AI &amp; Skills</text>
+    <text x="458.0" y="183.0" text-anchor="end" class="t-mono tel-num" font-size="10" font-weight="600" fill="#0F2E24">30%</text>
+    <rect x="34.0" y="191.0" width="6" height="6" rx="1.5" fill="#B45309" />
+    <text x="45.0" y="197.0" class="t-sans" font-size="10.5" fill="#2F4D42">Python &amp; Security ML</text>
+    <text x="236.0" y="197.0" text-anchor="end" class="t-mono tel-num" font-size="10" font-weight="600" fill="#0F2E24">25%</text>
+    <rect x="254.0" y="191.0" width="6" height="6" rx="1.5" fill="#0D9488" />
+    <text x="265.0" y="197.0" class="t-sans" font-size="10.5" fill="#2F4D42">Systems &amp; Shell</text>
+    <text x="458.0" y="197.0" text-anchor="end" class="t-mono tel-num" font-size="10" font-weight="600" fill="#0F2E24">10%</text>
+  </g>
+  <g>
+    <rect x="484" y="134" width="336" height="70" rx="8" fill="#FFFFFF" stroke="#DCD7CA" stroke-width="1" />
+    <text x="498" y="151" class="t-mono" font-size="9.5" font-weight="600" letter-spacing="1.0" fill="#557066">12-MONTH PUBLIC CADENCE</text>
+    <text x="806" y="151" text-anchor="end" class="t-mono tel-num" font-size="9" font-weight="600" letter-spacing="0.6" fill="#E11D48">PEAK 45/MO</text>
+    <line x1="498" y1="196.5" x2="806" y2="196.5" stroke="#DCD7CA" stroke-width="1" />
+    <rect x="499.0" y="164.00" width="20.0" height="32.00" rx="2" fill="#E11D48" fill-opacity="1" class="tel-cadence tel-cad-0" />
+    <rect x="525.0" y="193.00" width="20.0" height="3.00" rx="2" fill="#DCD7CA" fill-opacity="0.75" class="tel-cadence tel-cad-1" />
+    <rect x="551.0" y="193.00" width="20.0" height="3.00" rx="2" fill="#DCD7CA" fill-opacity="0.75" class="tel-cadence tel-cad-2" />
+    <rect x="577.0" y="193.00" width="20.0" height="3.00" rx="2" fill="#DCD7CA" fill-opacity="0.75" class="tel-cadence tel-cad-3" />
+    <rect x="603.0" y="193.00" width="20.0" height="3.00" rx="2" fill="#DCD7CA" fill-opacity="0.75" class="tel-cadence tel-cad-4" />
+    <rect x="629.0" y="193.00" width="20.0" height="3.00" rx="2" fill="#DCD7CA" fill-opacity="0.75" class="tel-cadence tel-cad-5" />
+    <rect x="655.0" y="193.00" width="20.0" height="3.00" rx="2" fill="#DCD7CA" fill-opacity="0.75" class="tel-cadence tel-cad-6" />
+    <rect x="681.0" y="193.00" width="20.0" height="3.00" rx="2" fill="#DCD7CA" fill-opacity="0.75" class="tel-cadence tel-cad-7" />
+    <rect x="707.0" y="191.00" width="20.0" height="5.00" rx="2" fill="#059669" fill-opacity="0.88" class="tel-cadence tel-cad-8" />
+    <rect x="733.0" y="193.00" width="20.0" height="3.00" rx="2" fill="#DCD7CA" fill-opacity="0.75" class="tel-cadence tel-cad-9" />
+    <rect x="759.0" y="193.00" width="20.0" height="3.00" rx="2" fill="#DCD7CA" fill-opacity="0.75" class="tel-cadence tel-cad-10" />
+    <rect x="785.0" y="193.00" width="20.0" height="3.00" rx="2" fill="#DCD7CA" fill-opacity="0.75" class="tel-cadence tel-cad-11" />
+  </g>
+</svg>

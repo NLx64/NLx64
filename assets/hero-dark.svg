@@ -1,0 +1,261 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="264" viewBox="0 0 840 264" role="img" aria-label="NLx64 — Nathan Ferreira | AI × Security Hero">
+  <title>NLx64 — Nathan Ferreira | AI × Security Hero</title>
+  <desc>Kisuke Urahara editorial-tactical hero banner for NLx64 (Nathan Ferreira).</desc>
+  <style><![CDATA[
+.t-sans { font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+      .t-mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; font-variant-numeric: tabular-nums; }
+      @keyframes kasa-trim-slide {
+        0% { opacity: 0; transform: translateX(-88px); }
+        100% { opacity: 1; transform: translateX(0); }
+      }
+      @keyframes kasa-settle {
+        0% { opacity: 0; transform: translateY(8px); }
+        100% { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes shoji-breathe {
+        0%, 100% { opacity: 0.72; }
+        50% { opacity: 1; }
+      }
+      @keyframes kido-orbit-cw {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+      }
+      @keyframes kido-orbit-ccw {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(-360deg); }
+      }
+      @keyframes benihime-slash {
+        0% { stroke-dashoffset: 240; opacity: 0; }
+        12% { opacity: 1; }
+        58% { stroke-dashoffset: 0; opacity: 1; }
+        64% { stroke-dashoffset: 0; opacity: 1; }
+        100% { stroke-dashoffset: 0; opacity: 0.85; }
+      }
+      @keyframes impact-frame {
+        0%, 62% { opacity: 0; transform: scale(0.96); }
+        65% { opacity: 0.92; transform: scale(1.06); }
+        82% { opacity: 0.22; transform: scale(1.14); }
+        100% { opacity: 0; transform: scale(1.16); }
+      }
+      @keyframes mote-drift {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-5px); }
+      }
+      .kasa-trim-reveal {
+        transform-box: fill-box;
+        transform-origin: left center;
+        animation: kasa-trim-slide 0.65s cubic-bezier(0.16, 1, 0.3, 1) 1 forwards;
+      }
+      .kasa-emblem {
+        transform-box: fill-box;
+        transform-origin: center center;
+        animation: kasa-settle 0.65s cubic-bezier(0.16, 1, 0.3, 1) 1 forwards;
+      }
+      .shoji-glow {
+        animation: shoji-breathe 8.0s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+      }
+      .kido-outer {
+        transform-box: fill-box;
+        transform-origin: center center;
+        animation: kido-orbit-cw 24s linear infinite;
+      }
+      .kido-inner {
+        transform-box: fill-box;
+        transform-origin: center center;
+        animation: kido-orbit-ccw 32s linear infinite;
+      }
+      .benihime-slash {
+        stroke-dashoffset: 240;
+        animation: benihime-slash 1.15s cubic-bezier(0.16, 1, 0.3, 1) 1 forwards;
+      }
+      .impact-ring {
+        transform-box: fill-box;
+        transform-origin: center center;
+        opacity: 0;
+        animation: impact-frame 1.15s cubic-bezier(0.16, 1, 0.3, 1) 1 forwards;
+      }
+      .mote-a {
+        transform-box: fill-box;
+        transform-origin: center center;
+        animation: mote-drift 7.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+      }
+      .mote-b {
+        transform-box: fill-box;
+        transform-origin: center center;
+        animation: mote-drift 9.0s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+      }
+      .mote-c {
+        transform-box: fill-box;
+        transform-origin: center center;
+        animation: mote-drift 8.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+          transition: none !important;
+        }
+        .kasa-trim-reveal,
+        .kasa-emblem,
+        .kido-outer,
+        .kido-inner,
+        .mote-a,
+        .mote-b,
+        .mote-c {
+          opacity: 1 !important;
+          transform: none !important;
+        }
+        .shoji-glow {
+          opacity: 1 !important;
+        }
+        .benihime-slash {
+          opacity: 1 !important;
+          stroke-dashoffset: 0 !important;
+        }
+        .impact-ring {
+          opacity: 0 !important;
+          transform: none !important;
+        }
+      }
+  ]]></style>
+  <defs>
+    <clipPath id="hero-clip">
+      <rect x="0.5" y="0.5" width="839" height="263" rx="16" />
+    </clipPath>
+    <pattern id="hero-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#34D399" stroke-opacity="0.06" stroke-width="1" />
+    </pattern>
+    <clipPath id="hero-trim-clip">
+      <rect x="28" y="19" width="88" height="7" rx="2" />
+    </clipPath>
+    <clipPath id="hero-shoji-clip">
+      <circle cx="676" cy="132" r="86" />
+    </clipPath>
+    <clipPath id="hero-kasa-crown-clip">
+      <path d="M 638 136 L 644 108 C 646 98 658 94 676 94 C 694 94 706 98 708 108 L 714 136 Q 676 142 638 136 Z" />
+    </clipPath>
+    <clipPath id="hero-kasa-brim-clip">
+      <path d="M 636 136 L 617 148 Q 676 161 735 148 L 716 136 Q 676 144 636 136 Z" />
+    </clipPath>
+    <radialGradient id="hero-shoji-grad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#E5B567" stop-opacity="0.16" />
+      <stop offset="55%" stop-color="#E5B567" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#E5B567" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="hero-benihime-grad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F43F5E" stop-opacity="0.18" />
+      <stop offset="35%" stop-color="#F43F5E" stop-opacity="1" />
+      <stop offset="78%" stop-color="#F43F5E" stop-opacity="1" />
+      <stop offset="100%" stop-color="#EAE4D3" stop-opacity="0.95" />
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#hero-clip)">
+    <rect x="0" y="0" width="840" height="264" fill="#090D0C" />
+    <rect x="0" y="0" width="840" height="264" fill="url(#hero-grid)" />
+  </g>
+  <rect x="0.75" y="0.75" width="838.5" height="262.5" rx="16" fill="none" stroke="#1E302A" stroke-width="1.5" />
+  <g fill="none" stroke="#2B463D" stroke-width="1.25" stroke-linecap="square">
+    <path d="M 10 17 L 10 10 L 17 10" />
+    <path d="M 823 10 L 830 10 L 830 17" />
+    <path d="M 10 247 L 10 254 L 17 254" />
+    <path d="M 823 254 L 830 254 L 830 247" />
+  </g>
+  <g clip-path="url(#hero-trim-clip)">
+    <g class="kasa-trim-reveal">
+  <g>
+    <rect x="28.0" y="20.0" width="11.0" height="5.0" rx="2" fill="#10B981" />
+    <rect x="39.0" y="20.0" width="11.0" height="5.0" rx="0" fill="#EAE4D3" />
+    <rect x="50.0" y="20.0" width="11.0" height="5.0" rx="0" fill="#10B981" />
+    <rect x="61.0" y="20.0" width="11.0" height="5.0" rx="0" fill="#EAE4D3" />
+    <rect x="72.0" y="20.0" width="11.0" height="5.0" rx="0" fill="#10B981" />
+    <rect x="83.0" y="20.0" width="11.0" height="5.0" rx="0" fill="#EAE4D3" />
+    <rect x="94.0" y="20.0" width="11.0" height="5.0" rx="0" fill="#10B981" />
+    <rect x="105.0" y="20.0" width="11.0" height="5.0" rx="2" fill="#EAE4D3" />
+  </g>
+    </g>
+  </g>
+  <text x="128" y="26" class="t-mono" font-size="10" font-weight="600" letter-spacing="1.4" fill="#748A81"><tspan fill="#10B981">SEC-01</tspan> // AI × SECURITY · DETECTION FIRST</text>
+  <line x1="532" y1="30" x2="532" y2="234" stroke="#1E302A" stroke-width="1" stroke-dasharray="2 4" stroke-opacity="0.7" />
+  <g aria-label="Profile Identity">
+    <text x="28" y="86" class="t-sans"><tspan font-size="44" font-weight="800" letter-spacing="-1.2" fill="#F3EFE6">NLx64</tspan><tspan dx="12" dy="-2" class="t-mono" font-size="13" font-weight="600" letter-spacing="1.4" fill="#10B981">//</tspan><tspan dx="10" class="t-mono" font-size="13" font-weight="600" letter-spacing="2.0" fill="#748A81">NATHAN FERREIRA</tspan></text>
+    <text x="28" y="118" class="t-sans" font-size="14.5" font-weight="500" fill="#B2C2BB">Automating the boring stuff, so analysts can</text>
+    <text x="28" y="138" class="t-sans" font-size="14.5" font-weight="500" fill="#B2C2BB">focus on the <tspan font-weight="600" fill="#34D399">interesting threats.</tspan></text>
+    <text x="28" y="172" class="t-mono" font-size="11" font-weight="500" letter-spacing="0.9" fill="#748A81">Detection Engineering · Threat Hunting · Agentic AI Defense</text>
+  </g>
+  <g aria-label="Credentials">
+    <rect x="28.0" y="194.0" width="204.0" height="24.0" rx="4" fill="#14201C" stroke="#1E302A" stroke-width="1" />
+    <circle cx="39.0" cy="206.0" r="3.0" fill="#10B981" />
+    <text x="48.0" y="209.4" class="t-mono" font-size="10" font-weight="600" letter-spacing="0.6" fill="#B2C2BB">CROWDSTRIKE LATAM SPEAKER</text>
+    <rect x="240.0" y="194.0" width="122.0" height="24.0" rx="4" fill="#14201C" stroke="#1E302A" stroke-width="1" />
+    <circle cx="251.0" cy="206.0" r="3.0" fill="#E5B567" />
+    <text x="260.0" y="209.4" class="t-mono" font-size="10" font-weight="600" letter-spacing="0.6" fill="#B2C2BB">4+ YRS SECOPS</text>
+    <rect x="370.0" y="194.0" width="116.0" height="24.0" rx="4" fill="#14201C" stroke="#1E302A" stroke-width="1" />
+    <circle cx="381.0" cy="206.0" r="3.0" fill="#F43F5E" />
+    <text x="390.0" y="209.4" class="t-mono" font-size="10" font-weight="600" letter-spacing="0.6" fill="#B2C2BB">MITRE ATT&amp;CK</text>
+  </g>
+  <text x="28" y="242" class="t-mono" font-size="9.5" font-weight="500" letter-spacing="1.2" fill="#748A81">NLX64 RESEARCH LAB · AI-DRIVEN DEFENSE // KISUKE URAHARA EDITION</text>
+  <g aria-label="Kisuke Urahara Kasa and Benihime Seal">
+    <circle cx="676" cy="132" r="104" fill="url(#hero-shoji-grad)" class="shoji-glow" />
+    <g clip-path="url(#hero-shoji-clip)" fill="none" stroke="#E5B567" opacity="0.20">
+      <line x1="616" y1="44" x2="616" y2="220" stroke-width="0.9" />
+      <line x1="646" y1="44" x2="646" y2="220" stroke-width="0.9" />
+      <line x1="676" y1="44" x2="676" y2="220" stroke-width="0.9" />
+      <line x1="706" y1="44" x2="706" y2="220" stroke-width="0.9" />
+      <line x1="736" y1="44" x2="736" y2="220" stroke-width="0.9" />
+      <line x1="588" y1="72" x2="764" y2="72" stroke-width="0.9" />
+      <line x1="588" y1="102" x2="764" y2="102" stroke-width="0.9" />
+      <line x1="588" y1="132" x2="764" y2="132" stroke-width="0.9" />
+      <line x1="588" y1="162" x2="764" y2="162" stroke-width="0.9" />
+      <line x1="588" y1="192" x2="764" y2="192" stroke-width="0.9" />
+    </g>
+    <circle cx="676" cy="132" r="86" fill="none" stroke="#1E302A" stroke-width="0.8" stroke-opacity="0.7" />
+    <g class="kido-outer">
+      <circle cx="676" cy="132" r="84" fill="none" stroke="#2B463D" stroke-width="1.2" stroke-dasharray="10 6 2 6" />
+      <path d="M 735.4 72.6 L 739.0 69.0 M 616.6 191.4 L 613.0 195.0 M 735.4 191.4 L 739.0 195.0 M 616.6 72.6 L 613.0 69.0" fill="none" stroke="#2B463D" stroke-width="1.3" stroke-linecap="round" />
+    </g>
+    <g class="kido-inner">
+      <circle cx="676" cy="132" r="68" fill="none" stroke="#34D399" stroke-width="1.25" stroke-opacity="0.72" stroke-dasharray="48 16 14 16" />
+      <path d="M 676 60 L 676 68 M 676 196 L 676 204 M 744 132 L 752 132 M 600 132 L 608 132" fill="none" stroke="#34D399" stroke-width="1.5" stroke-linecap="round" />
+    </g>
+    <g class="kasa-emblem">
+      <ellipse cx="676" cy="171" rx="42" ry="5.5" fill="#2B463D" opacity="0.25" />
+      <path d="M 622 150 Q 676 165 730 150 Q 676 159 622 150 Z" fill="#0F1714" stroke="#2B463D" stroke-width="1" />
+      <g clip-path="url(#hero-kasa-brim-clip)">
+        <rect x="613.5" y="134" width="14.1" height="30" fill="#EAE4D3" />
+        <rect x="627.4" y="134" width="14.1" height="30" fill="#10B981" />
+        <rect x="641.3" y="134" width="14.1" height="30" fill="#EAE4D3" />
+        <rect x="655.2" y="134" width="14.1" height="30" fill="#10B981" />
+        <rect x="669.1" y="134" width="14.1" height="30" fill="#EAE4D3" />
+        <rect x="683.0" y="134" width="14.1" height="30" fill="#10B981" />
+        <rect x="696.9" y="134" width="14.1" height="30" fill="#EAE4D3" />
+        <rect x="710.8" y="134" width="14.1" height="30" fill="#10B981" />
+        <rect x="724.7" y="134" width="14.1" height="30" fill="#EAE4D3" />
+        <rect x="612" y="134" width="128" height="30" fill="#090D0C" opacity="0.20" />
+      </g>
+      <path d="M 636 136 L 617 148 Q 676 161 735 148 L 716 136 Q 676 144 636 136 Z" fill="none" stroke="#2B463D" stroke-width="1.25" stroke-linejoin="round" />
+      <path d="M 618 148 Q 676 161 734 148" fill="none" stroke="#F3EFE6" stroke-opacity="0.55" stroke-width="1.3" stroke-linecap="round" />
+      <g clip-path="url(#hero-kasa-crown-clip)">
+        <rect x="637.5" y="92" width="11.2" height="52" fill="#10B981" />
+        <rect x="648.5" y="92" width="11.2" height="52" fill="#EAE4D3" />
+        <rect x="659.5" y="92" width="11.2" height="52" fill="#10B981" />
+        <rect x="670.5" y="92" width="11.2" height="52" fill="#EAE4D3" />
+        <rect x="681.5" y="92" width="11.2" height="52" fill="#10B981" />
+        <rect x="692.5" y="92" width="11.2" height="52" fill="#EAE4D3" />
+        <rect x="703.5" y="92" width="11.2" height="52" fill="#10B981" />
+      </g>
+      <path d="M 650 104 Q 676 97 702 104" fill="none" stroke="#EAE4D3" stroke-opacity="0.35" stroke-width="1" stroke-linecap="round" />
+      <path d="M 638 136 L 644 108 C 646 98 658 94 676 94 C 694 94 706 98 708 108 L 714 136 Q 676 142 638 136 Z" fill="none" stroke="#2B463D" stroke-width="1.3" stroke-linejoin="round" />
+      <path d="M 637 131 Q 676 138 715 131 L 716 137 Q 676 144 636 137 Z" fill="#0F1714" stroke="#2B463D" stroke-width="1.1" />
+      <path d="M 638 134 Q 676 141 714 134" fill="none" stroke="#10B981" stroke-width="1.1" />
+    </g>
+    <g class="impact-ring">
+      <circle cx="676" cy="132" r="68" fill="none" stroke="#F43F5E" stroke-width="3.0" />
+      <circle cx="676" cy="132" r="65" fill="none" stroke="#EAE4D3" stroke-width="1.1" />
+    </g>
+    <path class="benihime-slash" d="M 600 184 Q 672 124 754 78" fill="none" stroke="#F43F5E" stroke-width="5.5" stroke-opacity="0.24" stroke-linecap="round" stroke-dasharray="240" />
+    <path class="benihime-slash" d="M 600 184 Q 672 124 754 78" fill="none" stroke="url(#hero-benihime-grad)" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="240" />
+    <polygon class="mote-a" points="592.0,81.6 595.2,86.0 592.0,90.4 588.8,86.0" fill="#34D399" fill-opacity="0.82" />
+    <polygon class="mote-b" points="758.0,170.2 760.7,174.0 758.0,177.8 755.3,174.0" fill="#E5B567" fill-opacity="0.82" />
+    <polygon class="mote-c" points="744.0,68.8 746.3,72.0 744.0,75.2 741.7,72.0" fill="#34D399" fill-opacity="0.82" />
+    <text x="676" y="236" text-anchor="middle" class="t-mono" font-size="9.5" font-weight="600" letter-spacing="1.8" fill="#748A81">紅姫 // 01</text>
+  </g>
+</svg>

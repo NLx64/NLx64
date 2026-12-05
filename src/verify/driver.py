@@ -1,0 +1,534 @@
+from __future__ import annotations
+
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import re
+import struct
+from typing import Any
+import zlib
+
+from playwright.sync_api import sync_playwright
+
+from src.shared.paths import ARTIFACTS_DIR, README_PATH, REPO_ROOT, SVG_MODULES
+
+VIEWPORT = {"width": 960, "height": 1400}
+
+CLS_INIT_SCRIPT = """
+(() => {
+  window.__CLS_VALUE__ = 0;
+  try {
+    const observer = new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        if (!entry.hadRecentInput) {
+          window.__CLS_VALUE__ += entry.value;
+        }
+      }
+    });
+    observer.observe({ type: 'layout-shift', buffered: true });
+  } catch (err) {
+    window.__CLS_ERROR__ = String(err);
+  }
+})();
+"""
+
+DOM_INSPECT_SCRIPT = """
+() => {
+  const imgs = Array.from(document.querySelectorAll('img')).map((img) => ({
+    alt: img.alt || '',
+    src: img.getAttribute('src') || '',
+    currentSrc: img.currentSrc || '',
+    complete: img.complete,
+    naturalWidth: img.naturalWidth,
+    naturalHeight: img.naturalHeight,
+    clientWidth: img.clientWidth,
+    clientHeight: img.clientHeight,
+  }));
+  return {
+    imgs,
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+    cls: Number(window.__CLS_VALUE__ || 0),
+  };
+}
+"""
+
+MD_LINK_RE = re.compile(r"(?<!!)\[([^\]]+)\]\(([^)]+)\)")
+MD_STRONG_RE = re.compile(r"\*\*([^*]+)\*\*")
+MD_CODE_RE = re.compile(r"`([^`]+)`")
+
+
+def _convert_inline_markdown(text: str) -> str:
+    text = MD_LINK_RE.sub(r'<a href="\2">\1</a>', text)
+    text = MD_STRONG_RE.sub(r"<strong>\1</strong>", text)
+    text = MD_CODE_RE.sub(r"<code>\1</code>", text)
+    return text
+
+
+def _markdown_to_html(markdown_text: str) -> str:
+    html_lines: list[str] = []
+    in_list = False
+
+    for raw_line in markdown_text.splitlines():
+        stripped = raw_line.strip()
+        if not stripped:
+            if in_list:
+                html_lines.append("</ul>")
+                in_list = False
+            html_lines.append("")
+            continue
+
+        if stripped.startswith("- "):
+            if not in_list:
+                html_lines.append("<ul>")
+                in_list = True
+            html_lines.append(f"  <li>{_convert_inline_markdown(stripped[2:])}</li>")
+            continue
+
+        if in_list:
+            html_lines.append("</ul>")
+            in_list = False
+
+        if stripped.startswith("### "):
+            html_lines.append(f"<h3>{_convert_inline_markdown(stripped[4:])}</h3>")
+        elif stripped.startswith("## "):
+            html_lines.append(f"<h2>{_convert_inline_markdown(stripped[3:])}</h2>")
+        elif stripped.startswith("# "):
+            html_lines.append(f"<h1>{_convert_inline_markdown(stripped[2:])}</h1>")
+        elif stripped in ("---", "***", "___"):
+            html_lines.append("<hr />")
+        elif stripped.startswith("<"):
+            html_lines.append(_convert_inline_markdown(raw_line))
+        else:
+            html_lines.append(f"<p>{_convert_inline_markdown(raw_line)}</p>")
+
+    if in_list:
+        html_lines.append("</ul>")
+
+    return "\n".join(html_lines)
+
+
+def _build_preview_html(readme_text: str) -> str:
+    body = _markdown_to_html(readme_text)
+    base_href = f"{REPO_ROOT.as_uri()}/"
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <base href="{base_href}" />
+  <title>GitHub Profile README Preview</title>
+  <style>
+    :root {{
+      color-scheme: light dark;
+    }}
+    body {{
+      margin: 0;
+      padding: 0;
+      background-color: #ffffff;
+      color: #1f2328;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }}
+    a {{
+      color: #0969da;
+      text-decoration: none;
+    }}
+    a:hover {{
+      text-decoration: underline;
+    }}
+    .markdown-body {{
+      max-width: 896px;
+      margin: 0 auto;
+      padding: 32px;
+      box-sizing: border-box;
+    }}
+    picture {{
+      display: inline-block;
+      max-width: 100%;
+    }}
+    img {{
+      max-width: 100%;
+      height: auto;
+      display: block;
+    }}
+    p {{
+      margin: 0 0 12px 0;
+    }}
+    details {{
+      margin-top: 12px;
+      padding: 12px 16px;
+      border: 1px solid #d0d7de;
+      border-radius: 8px;
+      background-color: #f6f8fa;
+    }}
+    summary {{
+      cursor: pointer;
+      font-weight: 600;
+    }}
+    code {{
+      padding: 2px 6px;
+      border-radius: 4px;
+      background-color: rgba(175, 184, 193, 0.2);
+      font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 12px;
+    }}
+    @media (prefers-color-scheme: dark) {{
+      body {{
+        background-color: #0d1117;
+        color: #e6edf3;
+      }}
+      a {{
+        color: #4493f8;
+      }}
+      details {{
+        border-color: #30363d;
+        background-color: #161b22;
+      }}
+      code {{
+        background-color: rgba(110, 118, 129, 0.35);
+      }}
+    }}
+  </style>
+</head>
+<body>
+  <article class="markdown-body">
+{body}
+  </article>
+</body>
+</html>
+"""
+
+
+def _paeth_predictor(a: int, b: int, c: int) -> int:
+    p = a + b - c
+    pa = abs(p - a)
+    pb = abs(p - b)
+    pc = abs(p - c)
+    if pa <= pb and pa <= pc:
+        return a
+    if pb <= pc:
+        return b
+    return c
+
+
+def _decode_png_pixels(data: bytes) -> tuple[int, int, int, bytes]:
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError("Invalid PNG header")
+
+    pos = 8
+    width = 0
+    height = 0
+    bit_depth = 0
+    color_type = 0
+    idat_chunks: list[bytes] = []
+
+    while pos + 8 <= len(data):
+        length, chunk_type = struct.unpack(">I4s", data[pos : pos + 8])
+        chunk_data = data[pos + 8 : pos + 8 + length]
+        pos += 12 + length
+        if chunk_type == b"IHDR":
+            width, height, bit_depth, color_type = struct.unpack(">IIBB", chunk_data[:10])
+        elif chunk_type == b"IDAT":
+            idat_chunks.append(chunk_data)
+        elif chunk_type == b"IEND":
+            break
+
+    if bit_depth != 8 or color_type not in (2, 6):
+        return width, height, 0, zlib.decompress(b"".join(idat_chunks))
+
+    bpp = 4 if color_type == 6 else 3
+    stride = width * bpp
+    raw = zlib.decompress(b"".join(idat_chunks))
+    out = bytearray(height * stride)
+
+    src_offset = 0
+    for row in range(height):
+        ftype = raw[src_offset]
+        src_offset += 1
+        row_start = row * stride
+        prev_start = (row - 1) * stride
+
+        for col in range(stride):
+            x = raw[src_offset + col]
+            a = out[row_start + col - bpp] if col >= bpp else 0
+            b = out[prev_start + col] if row > 0 else 0
+            c = out[prev_start + col - bpp] if (row > 0 and col >= bpp) else 0
+
+            if ftype == 0:
+                val = x
+            elif ftype == 1:
+                val = (x + a) & 0xFF
+            elif ftype == 2:
+                val = (x + b) & 0xFF
+            elif ftype == 3:
+                val = (x + ((a + b) >> 1)) & 0xFF
+            elif ftype == 4:
+                val = (x + _paeth_predictor(a, b, c)) & 0xFF
+            else:
+                raise ValueError(f"Unsupported PNG filter type: {ftype}")
+            out[row_start + col] = val
+
+        src_offset += stride
+
+    return width, height, bpp, bytes(out)
+
+
+def _compare_png_frames(frame_a: bytes, frame_b: bytes) -> dict[str, Any]:
+    bytes_identical = frame_a == frame_b
+    w_a, h_a, bpp_a, pix_a = _decode_png_pixels(frame_a)
+    w_b, h_b, bpp_b, pix_b = _decode_png_pixels(frame_b)
+
+    if bytes_identical:
+        total = max(1, w_a * h_a)
+        return {
+            "bytes_identical": True,
+            "width": w_a,
+            "height": h_a,
+            "total_pixels": total,
+            "changed_pixels": 0,
+            "diff_ratio": 0.0,
+        }
+
+    if (w_a, h_a, bpp_a) != (w_b, h_b, bpp_b) or bpp_a == 0:
+        changed = 0 if pix_a == pix_b else 1
+        return {
+            "bytes_identical": False,
+            "width": w_a,
+            "height": h_a,
+            "total_pixels": max(1, w_a * h_a),
+            "changed_pixels": changed,
+            "diff_ratio": 1.0 if changed else 0.0,
+        }
+
+    total_pixels = w_a * h_a
+    changed_pixels = 0
+    mv_a = memoryview(pix_a)
+    mv_b = memoryview(pix_b)
+    for offset in range(0, len(pix_a), bpp_a):
+        if mv_a[offset : offset + bpp_a] != mv_b[offset : offset + bpp_a]:
+            changed_pixels += 1
+
+    return {
+        "bytes_identical": False,
+        "width": w_a,
+        "height": h_a,
+        "total_pixels": total_pixels,
+        "changed_pixels": changed_pixels,
+        "diff_ratio": round(changed_pixels / max(1, total_pixels), 6),
+    }
+
+
+def _assert_common_dom(
+    flow_name: str,
+    dom: dict[str, Any],
+    expected_suffix: str,
+    console_errors: list[str],
+    page_errors: list[str],
+) -> list[str]:
+    failures: list[str] = []
+    imgs = dom["imgs"]
+
+    if len(imgs) < len(SVG_MODULES):
+        failures.append(
+            f"{flow_name}: expected at least {len(SVG_MODULES)} <img> elements, found {len(imgs)}"
+        )
+
+    for idx, img in enumerate(imgs, start=1):
+        if not img["complete"] or img["naturalWidth"] <= 0 or img["naturalHeight"] <= 0:
+            failures.append(
+                f"{flow_name}: <img> #{idx} ({img['src']}) failed to load "
+                f"(complete={img['complete']}, natural={img['naturalWidth']}x{img['naturalHeight']})"
+            )
+        if not img["currentSrc"].endswith(expected_suffix):
+            failures.append(
+                f"{flow_name}: <img> #{idx} currentSrc '{img['currentSrc']}' "
+                f"does not end with '{expected_suffix}'"
+            )
+
+    if dom["scrollWidth"] > dom["innerWidth"]:
+        failures.append(
+            f"{flow_name}: horizontal overflow detected "
+            f"(scrollWidth={dom['scrollWidth']} > innerWidth={dom['innerWidth']})"
+        )
+
+    if dom["cls"] != 0:
+        failures.append(f"{flow_name}: non-zero CLS detected ({dom['cls']})")
+
+    if console_errors:
+        failures.append(f"{flow_name}: console errors: {console_errors}")
+    if page_errors:
+        failures.append(f"{flow_name}: page errors: {page_errors}")
+
+    return failures
+
+
+def _run_flow(
+    browser: Any,
+    preview_uri: str,
+    *,
+    flow_name: str,
+    color_scheme: str,
+    reduced_motion: str,
+    expected_suffix: str,
+    screenshot_path: Path,
+    sample_times_ms: tuple[int, int] | None,
+    settle_ms: int,
+) -> tuple[dict[str, Any], list[str]]:
+    context = browser.new_context(
+        viewport=VIEWPORT,
+        color_scheme=color_scheme,
+        reduced_motion=reduced_motion,
+    )
+    context.add_init_script(CLS_INIT_SCRIPT)
+    page = context.new_page()
+
+    console_errors: list[str] = []
+    page_errors: list[str] = []
+    page.on(
+        "console",
+        lambda msg: console_errors.append(msg.text) if msg.type == "error" else None,
+    )
+    page.on("pageerror", lambda err: page_errors.append(str(err)))
+
+    page.goto(preview_uri, wait_until="load")
+
+    motion_report: dict[str, Any] | None = None
+    elapsed = 0
+    if sample_times_ms is not None:
+        t1, t2 = sample_times_ms
+        page.wait_for_timeout(t1)
+        frame_a = page.screenshot(full_page=False)
+        elapsed = t1
+
+        page.wait_for_timeout(max(0, t2 - elapsed))
+        frame_b = page.screenshot(full_page=False)
+        elapsed = t2
+        motion_report = _compare_png_frames(frame_a, frame_b)
+
+    if settle_ms > elapsed:
+        page.wait_for_timeout(settle_ms - elapsed)
+
+    page.screenshot(path=str(screenshot_path), full_page=True)
+    dom = page.evaluate(DOM_INSPECT_SCRIPT)
+    context.close()
+
+    failures = _assert_common_dom(
+        flow_name, dom, expected_suffix, console_errors, page_errors
+    )
+
+    flow_data: dict[str, Any] = {
+        "color_scheme": color_scheme,
+        "reduced_motion": reduced_motion,
+        "image_count": len(dom["imgs"]),
+        "scroll_width": dom["scrollWidth"],
+        "inner_width": dom["innerWidth"],
+        "cls": dom["cls"],
+        "console_errors": console_errors,
+        "page_errors": page_errors,
+        "screenshot": screenshot_path.relative_to(REPO_ROOT).as_posix(),
+        "images": dom["imgs"],
+    }
+    if motion_report is not None:
+        flow_data["motion"] = motion_report
+
+    return flow_data, failures
+
+
+def run_runtime_verification() -> dict[str, Any]:
+    if not README_PATH.exists():
+        raise FileNotFoundError(f"Missing {README_PATH}; run build first")
+
+    ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
+    preview_path = ARTIFACTS_DIR / "preview.html"
+    preview_path.write_text(
+        _build_preview_html(README_PATH.read_text(encoding="utf-8")),
+        encoding="utf-8",
+    )
+    preview_uri = preview_path.as_uri()
+
+    flows: dict[str, Any] = {}
+    failures: list[str] = []
+
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(headless=True)
+        try:
+            dark_data, dark_failures = _run_flow(
+                browser,
+                preview_uri,
+                flow_name="dark_animated",
+                color_scheme="dark",
+                reduced_motion="no-preference",
+                expected_suffix="-dark.svg",
+                screenshot_path=ARTIFACTS_DIR / "proof-dark.png",
+                sample_times_ms=(120, 800),
+                settle_ms=1300,
+            )
+            if dark_data["motion"]["changed_pixels"] <= 0:
+                dark_failures.append(
+                    "dark_animated: expected visible motion between t=120ms and t=800ms "
+                    "(changed_pixels=0)"
+                )
+            flows["dark_animated"] = dark_data
+            failures.extend(dark_failures)
+
+            light_data, light_failures = _run_flow(
+                browser,
+                preview_uri,
+                flow_name="light_animated",
+                color_scheme="light",
+                reduced_motion="no-preference",
+                expected_suffix="-light.svg",
+                screenshot_path=ARTIFACTS_DIR / "proof-light.png",
+                sample_times_ms=None,
+                settle_ms=1300,
+            )
+            flows["light_animated"] = light_data
+            failures.extend(light_failures)
+        finally:
+            browser.close()
+
+        rm_browser = pw.chromium.launch(
+            headless=True,
+            args=["--force-prefers-reduced-motion"],
+        )
+        try:
+            rm_data, rm_failures = _run_flow(
+                rm_browser,
+                preview_uri,
+                flow_name="dark_reduced_motion",
+                color_scheme="dark",
+                reduced_motion="reduce",
+                expected_suffix="-dark.svg",
+                screenshot_path=ARTIFACTS_DIR / "proof-reduced-motion.png",
+                sample_times_ms=(150, 850),
+                settle_ms=850,
+            )
+            if rm_data["motion"]["changed_pixels"] != 0:
+                rm_failures.append(
+                    "dark_reduced_motion: animations must freeze under prefers-reduced-motion "
+                    f"(changed_pixels={rm_data['motion']['changed_pixels']}, "
+                    f"diff_ratio={rm_data['motion']['diff_ratio']})"
+                )
+            flows["dark_reduced_motion"] = rm_data
+            failures.extend(rm_failures)
+        finally:
+            rm_browser.close()
+
+    report: dict[str, Any] = {
+        "passed": len(failures) == 0,
+        "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "preview_html": preview_path.relative_to(REPO_ROOT).as_posix(),
+        "flows": flows,
+        "failures": failures,
+    }
+
+    report_path = ARTIFACTS_DIR / "verify-report.json"
+    report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+
+    if failures:
+        joined = "\n  - ".join(failures)
+        raise RuntimeError(f"Runtime verification failed:\n  - {joined}")
+
+    return report

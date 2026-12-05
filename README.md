@@ -1,98 +1,66 @@
-<div align="center">
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/hero-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./assets/hero-light.svg" />
+    <img alt="Nathan Ferreira (NLx64) — Automating the boring stuff, so analysts can focus on the interesting threats." src="./assets/hero-dark.svg" width="840" height="264" />
+  </picture>
+</p>
 
-**Security Operations Analyst | Detection Engineering | Threat Hunting**
+<p align="center">
+  <a href="https://nlx64.github.io" title="nlx64.github.io"><strong>Explore Research Lab</strong></a> &nbsp;·&nbsp; <a href="https://nlx64.github.io/blog/" title="Long-form defensive AI &amp; ML research"><strong>Read Security Blog</strong></a> &nbsp;·&nbsp; <a href="https://github.com/NLx64/CrowdStrike-Knowledge-Base" title="Production Falcon LogScale CQL rules"><strong>Inspect CrowdStrike KB</strong></a> &nbsp;·&nbsp; <a href="https://github.com/NLx64/CyberSec-Skills" title="Open defensive skills for coding agents"><strong>Inspect CyberSec-Skills</strong></a>
+</p>
 
-*Cybersecurity | AI | Data Science*
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/telemetry-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./assets/telemetry-light.svg" />
+    <img alt="NLx64 operations telemetry, domain distribution, and 12-month public cadence" src="./assets/telemetry-dark.svg" width="840" height="224" />
+  </picture>
+</p>
 
-[![Site](https://img.shields.io/badge/Site-nlx64.github.io-0A66C2?style=for-the-badge&logo=safari&logoColor=white)](https://nlx64.github.io)
-[![Blog](https://img.shields.io/badge/Blog-Research-FF6B6B?style=for-the-badge&logo=hashnode&logoColor=white)](https://nlx64.github.io/blog/)
-[![Projects](https://img.shields.io/badge/Projects-Labs-4CAF50?style=for-the-badge&logo=github&logoColor=white)](https://nlx64.github.io/projects/)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/showcase-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./assets/showcase-light.svg" />
+    <img alt="NLx64 featured work, security knowledge bases, and published research" src="./assets/showcase-dark.svg" width="840" height="268" />
+  </picture>
+</p>
 
-![Profile Views](https://komarev.com/ghpvc/?username=nlx64&style=flat-square&color=0A66C2)
-![Blue Team](https://img.shields.io/badge/Blue%20Team-Detection%20First-0A66C2?style=flat-square)
-![MITRE ATT&CK](https://img.shields.io/badge/MITRE%20ATT%26CK-Driven-0A66C2?style=flat-square)
+<p align="center">
+  <sub><strong>Inspect Work:</strong> &nbsp; <a href="https://github.com/NLx64/CrowdStrike-Knowledge-Base" title="Production Falcon LogScale CQL detections (T1133, T1078, T1547.001) &amp; lookups."><strong>CrowdStrike-Knowledge-Base</strong></a> &nbsp;·&nbsp; <a href="https://github.com/NLx64/CyberSec-Skills" title="Defensive AI agent skills for Claude Code, Codex &amp; Copilot — starting with PDF triage."><strong>CyberSec-Skills</strong></a> &nbsp;·&nbsp; <a href="https://nlx64.github.io/blog/agent-skills-defensive-automation/" title="SOC automation patterns, open skill standards, prompt-injection &amp; supply-chain controls."><strong>Agent Skills for Defense</strong></a> &nbsp;·&nbsp; <a href="https://nlx64.github.io/blog/ai-ml-cybersecurity-threat-anomaly-detection-2022-2026/" title="Transformers, interaction graphs, encrypted traffic, drift &amp; adversarial pressure in SOCs."><strong>ML for SOC Anomaly Detection</strong></a></sub>
+</p>
 
-</div>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/capabilities-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./assets/capabilities-light.svg" />
+    <img alt="NLx64 focus areas and verified technical stack matrix" src="./assets/capabilities-dark.svg" width="840" height="304" />
+  </picture>
+</p>
 
----
+<p align="center">
+  <a href="https://nlx64.github.io/about/" title="Experience, talks &amp; certifications">View About &amp; Credentials</a> &nbsp;·&nbsp; <a href="https://nlx64.github.io/projects/" title="Open-source tools &amp; detection labs">Browse Projects &amp; Labs</a> &nbsp;·&nbsp; <a href="https://x.com/NLx64" title="Security engineering &amp; AI notes">Follow @NLx64 on X</a> &nbsp;·&nbsp; <a href="https://www.linkedin.com/in/nathan-ferreira-067035193/" title="Nathan Ferreira · SecOps &amp; AI">Connect on LinkedIn</a>
+</p>
 
-<div align="center">
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/footer-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./assets/footer-light.svg" />
+    <img alt="NLx64 profile footer" src="./assets/footer-dark.svg" width="840" height="68" />
+  </picture>
+</p>
 
-### Languages & Scripting
+<details>
+<summary>Inspect Engineering Craft &amp; Verification Pipeline</summary>
 
-![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![PowerShell](https://img.shields.io/badge/PowerShell-5391FE?style=for-the-badge&logo=powershell&logoColor=white)
-![Bash](https://img.shields.io/badge/Bash-4EAA25?style=for-the-badge&logo=gnu-bash&logoColor=white)
-![Linux](https://img.shields.io/badge/Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black)
+This profile is generated deterministically as self-contained dual-theme SVG modules (`dark` and `light` via `prefers-color-scheme`) with zero external badge dependencies or third-party proxy widgets.
 
-### Security Platforms
+- **Layered Architecture**: `src/shared` (immutable domain models &amp; paths) → `src/design` (tokens, concentric geometry, SVG primitives) → `src/data` (live GitHub GraphQL/REST telemetry with deterministic fallback snapshot) → `src/renderers` (hero, telemetry, showcase, capabilities, footer, README) → `src/checks` (structural, contrast, and motion-budget static gates) → `src/verify` (headless rasterization &amp; visual verification).
+- **Motion Craft &amp; Accessibility**: One-shot ease-out entrance choreography, frequency-gated ambient motion (`>= 6s`), tabular numerals for telemetry alignment, and strict `@media (prefers-reduced-motion: reduce)` resting states.
+- **Reproducible Build &amp; Verification**:
 
-![CrowdStrike](https://img.shields.io/badge/CrowdStrike-E01F26?style=for-the-badge&logo=crowdstrike&logoColor=white)
-![Splunk](https://img.shields.io/badge/Splunk-000000?style=for-the-badge&logo=splunk&logoColor=white)
-![Elastic](https://img.shields.io/badge/Elastic-005571?style=for-the-badge&logo=elastic&logoColor=white)
-![Microsoft Sentinel](https://img.shields.io/badge/Microsoft%20Sentinel-0078D4?style=for-the-badge&logo=microsoft&logoColor=white)
-![Microsoft Defender](https://img.shields.io/badge/Microsoft%20Defender-00A4EF?style=for-the-badge&logo=microsoft&logoColor=white)
+```bash
+python3 -m src.cli all
+```
 
-### AI & Data Science
-
-![TensorFlow](https://img.shields.io/badge/TensorFlow-FF6F00?style=for-the-badge&logo=tensorflow&logoColor=white)
-![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white)
-![Pandas](https://img.shields.io/badge/Pandas-150458?style=for-the-badge&logo=pandas&logoColor=white)
-![Scikit Learn](https://img.shields.io/badge/Scikit--Learn-F7931E?style=for-the-badge&logo=scikit-learn&logoColor=white)
-![Jupyter](https://img.shields.io/badge/Jupyter-F37626?style=for-the-badge&logo=jupyter&logoColor=white)
-
-![Agentic AI](https://img.shields.io/badge/Agentic%20AI-412991?style=flat-square)
-![RAG](https://img.shields.io/badge/RAG-0A66C2?style=flat-square)
-![LLM](https://img.shields.io/badge/LLM-FF6B6B?style=flat-square)
-![LangChain](https://img.shields.io/badge/LangChain-1C3C3C?style=flat-square)
-![Prompt Engineering](https://img.shields.io/badge/Prompt%20Engineering-9B59B6?style=flat-square)
-
-</div>
-
----
-
-<div align="center">
-
-![Typing SVG](https://readme-typing-svg.demolab.com?font=Fira+Code&size=18&pause=1000&color=0A66C2&center=true&vCenter=true&width=600&lines=Detection+Engineering+%7C+Threat+Hunting;MITRE+ATT%26CK+Aligned+Detections;Behavior-Based+%7C+SOC+Ready;AI+%7C+Data+Science+%7C+Cybersecurity)
-
-</div>
-
----
-
-### Focus Areas
-
-**Detection Engineering** | ATT&CK-aligned rules, correlation patterns
-
-**Threat Hunting** | EDR/SIEM telemetry, lateral movement, APT tradecraft
-
-**SIEM Engineering** | NG-Siem, Elastic, Splunk, Sentinel, Chronicle
-
-**Security Analytics** | ML/Data Science applied to security operations
-
----
-
-<div align="center">
-
-### GitHub Analytics
-
-<img height="180em" src="https://github-readme-stats.vercel.app/api?username=nlx64&show_icons=true&theme=dark&include_all_commits=true&count_private=true&hide_border=true&bg_color=0d1117&title_color=0A66C2&icon_color=0A66C2&text_color=c9d1d9"/>
-
-<img height="180em" src="https://streak-stats.demolab.com/?user=nlx64&theme=dark&hide_border=true&background=0d1117&ring=0A66C2&fire=0A66C2&currStreakLabel=0A66C2"/>
-
-</div>
-
----
-
-<div align="center">
-
-### Connect
-
-[![GitHub](https://img.shields.io/badge/GitHub-nlx64-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/nlx64)
-[![Website](https://img.shields.io/badge/Website-nlx64.github.io-0A66C2?style=for-the-badge&logo=safari&logoColor=white)](https://nlx64.github.io)
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-Nathan%20Ferreira-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/nathan-ferreira-067035193/)
-
-*AI-driven defense*
-
-</div>
-
-<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0A66C2&height=80&section=footer"/>
+</details>
