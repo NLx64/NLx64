@@ -148,4 +148,20 @@ def run() -> list[str]:
         if source_layer == "renderers":
             violations.extend(_check_renderer_literals(path, tree))
 
+        if path.name == "cli.py" and source_layer is None:
+            for stmt in tree.body:
+                if isinstance(stmt, ast.Import):
+                    for alias in stmt.names:
+                        if alias.name.startswith(("src.verify", "playwright")):
+                            violations.append(
+                                f"{rel}:{stmt.lineno}: cli.py must lazy-import '{alias.name}' "
+                                f"inside cmd_verify() so build/check stay stdlib-only"
+                            )
+                elif isinstance(stmt, ast.ImportFrom) and stmt.module:
+                    if stmt.module.startswith(("src.verify", "playwright")):
+                        violations.append(
+                            f"{rel}:{stmt.lineno}: cli.py must lazy-import '{stmt.module}' "
+                            f"inside cmd_verify() so build/check stay stdlib-only"
+                        )
+
     return violations

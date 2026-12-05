@@ -7,7 +7,6 @@ from src.checks import run_all_checks
 from src.data import load_profile_data
 from src.renderers import render_all_svgs, render_readme
 from src.shared.paths import ASSETS_DIR, README_PATH
-from src.verify import run_runtime_verification
 
 
 def cmd_build(*, offline: bool = False) -> int:
@@ -40,6 +39,8 @@ def cmd_check() -> int:
 
 
 def cmd_verify() -> int:
+    from src.verify import run_runtime_verification
+
     try:
         report = run_runtime_verification()
     except Exception as exc:
