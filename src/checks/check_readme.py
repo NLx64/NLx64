@@ -4,8 +4,8 @@ from html.parser import HTMLParser
 import re
 from urllib.parse import urlparse
 
-from src.design.geometry import CANVAS_SPECS
-from src.shared.paths import README_PATH, REPO_ROOT, SVG_MODULES
+from src.design.geometry import CANVAS_SPECS, NAV_TILE_SPEC
+from src.shared.paths import NAV_TILE_IDS, README_PATH, REPO_ROOT, SVG_MODULES
 
 BANNED_DOMAINS: tuple[str, ...] = (
     "vercel.app",
@@ -15,6 +15,7 @@ BANNED_DOMAINS: tuple[str, ...] = (
 )
 
 PICTURE_BLOCK_RE = re.compile(r"<picture\b[^>]*>.*?</picture>", re.DOTALL | re.IGNORECASE)
+DETAILS_BLOCK_RE = re.compile(r"<details\b[^>]*>.*?</details>", re.DOTALL | re.IGNORECASE)
 MD_LINK_RE = re.compile(r"(?<!!)\[([^\]]*)\]\(([^)]*)\)")
 DARK_MEDIA_RE = re.compile(r"prefers-color-scheme\s*:\s*dark", re.IGNORECASE)
 LIGHT_MEDIA_RE = re.compile(r"prefers-color-scheme\s*:\s*light", re.IGNORECASE)
@@ -34,6 +35,44 @@ class _PictureParser(HTMLParser):
             self.sources.append(attr_map)
         elif t == "img":
             self.imgs.append(attr_map)
+
+
+class _AnchorParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.anchors: list[dict[str, object]] = []
+        self._current: dict[str, object] | None = None
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        attr_map = {k.lower(): (v or "") for k, v in attrs}
+        t = tag.lower()
+        if t == "a":
+            self._current = {
+                "href": attr_map.get("href", "").strip(),
+                "has_visual": False,
+                "text_parts": [],
+                "img_srcs": [],
+            }
+        elif self._current is not None and t in ("picture", "img"):
+            self._current["has_visual"] = True
+            if t == "img":
+                img_srcs = self._current["img_srcs"]
+                if isinstance(img_srcs, list):
+                    img_srcs.append(attr_map.get("src", "").strip())
+
+    def handle_data(self, data: str) -> None:
+        if self._current is not None:
+            parts = self._current["text_parts"]
+            if isinstance(parts, list):
+                parts.append(data)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag.lower() == "a" and self._current is not None:
+            parts = self._current["text_parts"]
+            text = "".join(parts) if isinstance(parts, list) else ""
+            self._current["text"] = text
+            self.anchors.append(self._current)
+            self._current = None
 
 
 def _check_local_asset(asset_ref: str, context: str, violations: list[str]) -> str | None:
@@ -77,7 +116,10 @@ def run() -> list[str]:
     if not picture_blocks:
         violations.append("README.md: no <picture> elements found")
 
+    nav_tile_set = set(NAV_TILE_IDS)
     seen_modules: set[str] = set()
+    seen_nav_tiles: set[str] = set()
+
     for idx, block in enumerate(picture_blocks, start=1):
         parser = _PictureParser()
         parser.feed(block)
@@ -99,23 +141,23 @@ def run() -> list[str]:
                 f"README.md ({ctx}): missing <source> with prefers-color-scheme: light"
             )
 
-        detected_module: str | None = None
+        detected_id: str | None = None
         for src_tag in dark_sources:
             srcset = src_tag.get("srcset", "").strip()
-            mod = _check_local_asset(srcset, f"{ctx} dark source", violations)
-            if mod:
-                detected_module = detected_module or mod
-                if not srcset.endswith(f"/{mod}-dark.svg"):
+            asset_id = _check_local_asset(srcset, f"{ctx} dark source", violations)
+            if asset_id:
+                detected_id = detected_id or asset_id
+                if not srcset.endswith(f"/{asset_id}-dark.svg"):
                     violations.append(
                         f"README.md ({ctx}): dark source '{srcset}' must reference -dark.svg"
                     )
 
         for src_tag in light_sources:
             srcset = src_tag.get("srcset", "").strip()
-            mod = _check_local_asset(srcset, f"{ctx} light source", violations)
-            if mod:
-                detected_module = detected_module or mod
-                if not srcset.endswith(f"/{mod}-light.svg"):
+            asset_id = _check_local_asset(srcset, f"{ctx} light source", violations)
+            if asset_id:
+                detected_id = detected_id or asset_id
+                if not srcset.endswith(f"/{asset_id}-light.svg"):
                     violations.append(
                         f"README.md ({ctx}): light source '{srcset}' must reference -light.svg"
                     )
@@ -128,8 +170,8 @@ def run() -> list[str]:
 
         img = parser.imgs[0]
         img_src = img.get("src", "").strip()
-        img_mod = _check_local_asset(img_src, f"{ctx} <img>", violations)
-        mod = detected_module or img_mod
+        img_id = _check_local_asset(img_src, f"{ctx} <img>", violations)
+        asset_id = detected_id or img_id
 
         alt = img.get("alt", "").strip()
         if not alt:
@@ -142,22 +184,81 @@ def run() -> list[str]:
                 f"README.md ({ctx}): <img> must declare explicit integer width and height "
                 f"(got width='{raw_w}', height='{raw_h}')"
             )
-        elif mod and mod in CANVAS_SPECS:
-            spec = CANVAS_SPECS[mod]
+        elif asset_id and asset_id in CANVAS_SPECS:
+            spec = CANVAS_SPECS[asset_id]
             if int(raw_w) != spec.width or int(raw_h) != spec.height:
                 violations.append(
                     f"README.md ({ctx}): <img> dimensions {raw_w}x{raw_h} do not match "
-                    f"CANVAS_SPECS['{mod}'] ({spec.width}x{spec.height})"
+                    f"CANVAS_SPECS['{asset_id}'] ({spec.width}x{spec.height})"
+                )
+        elif asset_id and asset_id in nav_tile_set:
+            if int(raw_w) != NAV_TILE_SPEC.width or int(raw_h) != NAV_TILE_SPEC.height:
+                violations.append(
+                    f"README.md ({ctx}): nav tile '{asset_id}' dimensions {raw_w}x{raw_h} "
+                    f"do not match NAV_TILE_SPEC ({NAV_TILE_SPEC.width}x{NAV_TILE_SPEC.height})"
                 )
 
-        if mod and mod in SVG_MODULES:
-            seen_modules.add(mod)
+        if asset_id and asset_id in SVG_MODULES:
+            seen_modules.add(asset_id)
+        if asset_id and asset_id in nav_tile_set:
+            seen_nav_tiles.add(asset_id)
 
     for mod in SVG_MODULES:
         if mod not in seen_modules:
             violations.append(
                 f"README.md: missing required <picture> module '{mod}'"
             )
+
+    for tile_id in NAV_TILE_IDS:
+        if tile_id not in seen_nav_tiles:
+            violations.append(
+                f"README.md: missing required clickable nav tile <picture> '{tile_id}'"
+            )
+
+    # Zero raw blue text links outside <details>
+    visible_content = DETAILS_BLOCK_RE.sub("", content)
+    anchor_parser = _AnchorParser()
+    anchor_parser.feed(visible_content)
+
+    clickable_nav_tiles: set[str] = set()
+    for anchor in anchor_parser.anchors:
+        href = str(anchor.get("href", ""))
+        has_visual = bool(anchor.get("has_visual", False))
+        inner_text = str(anchor.get("text", "")).strip()
+        img_srcs = anchor.get("img_srcs", [])
+
+        if not _is_valid_https_url(href):
+            violations.append(
+                f"README.md: anchor <a href='{href}'> must use a valid https:// URL"
+            )
+        if "buckethawk" in href.lower():
+            violations.append(
+                f"README.md: anchor <a href='{href}'> references broken BucketHawk URL"
+            )
+        if not has_visual or inner_text:
+            violations.append(
+                f"README.md: raw blue text link <a href='{href}'> detected outside <details> "
+                f"(text={inner_text!r}); use clickable dual-theme SVG nav tiles instead"
+            )
+        if isinstance(img_srcs, list):
+            for src in img_srcs:
+                match = ASSET_MODULE_RE.match(str(src))
+                if match and match.group(1) in nav_tile_set:
+                    clickable_nav_tiles.add(match.group(1))
+
+    for tile_id in NAV_TILE_IDS:
+        if tile_id not in clickable_nav_tiles:
+            violations.append(
+                f"README.md: nav tile '{tile_id}' must be wrapped in a clickable <a href='https://...'>"
+            )
+
+    for match in MD_LINK_RE.finditer(visible_content):
+        label = match.group(1).strip()
+        url = match.group(2).strip()
+        violations.append(
+            f"README.md: raw Markdown text link '[{label}]({url})' detected outside <details>; "
+            "use clickable dual-theme SVG nav tiles instead"
+        )
 
     for match in MD_LINK_RE.finditer(content):
         label = match.group(1).strip()

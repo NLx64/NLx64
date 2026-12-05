@@ -4,7 +4,6 @@ import math
 
 from src.design.geometry import CANVAS_SPECS, optical_text_y
 from src.design.svg_primitives import (
-    cad_callout,
     esc,
     glyph_circle,
     glyph_square,
@@ -250,10 +249,34 @@ def _render_kasa_schematic(palette: ThemePalette) -> tuple[str, str]:
         f"A {rx_brim:.1f} {ry_brim:.1f} 0 0 0 {cx + rx_brim:.1f} {brim_y:.1f}"
     )
 
+    wake_1_d = "M 186 50 C 228 66 284 82 272 102 C 260 122 222 128 242 148"
+    wake_2_d = "M 164 52 C 206 72 254 90 242 112 C 230 134 186 146 208 172"
+
+    kasa_defs = "\n".join(
+        [
+            '    <mask id="hero-wind-mask-1" maskUnits="userSpaceOnUse" x="0" y="0" width="840" height="416">',
+            f'      <path class="wind-wake-draw wind-wake-draw-1" d="{wake_1_d}" pathLength="100" '
+            f'fill="none" stroke="white" stroke-width="4" stroke-dasharray="102" />',
+            "    </mask>",
+            '    <mask id="hero-wind-mask-2" maskUnits="userSpaceOnUse" x="0" y="0" width="840" height="416">',
+            f'      <path class="wind-wake-draw wind-wake-draw-2" d="{wake_2_d}" pathLength="100" '
+            f'fill="none" stroke="white" stroke-width="4" stroke-dasharray="102" />',
+            "    </mask>",
+        ]
+    )
+
     svg_group = "\n".join(
         [
-            '  <g id="kasa-group" aria-label="Kisuke Urahara Kasa Wireframe Schematic">',
-            '    <g class="kasa-land">',
+            '  <g id="kasa-group" clip-path="url(#hero-draft-zone)" aria-label="Kisuke Urahara Kasa Wireframe Schematic">',
+            '    <g aria-hidden="true">',
+            f'      <path class="wind-wake-arc wind-wake-arc-1" d="{wake_1_d}" fill="none" '
+            f'stroke="{palette.line_secondary}" stroke-width="0.7" stroke-dasharray="4 5" '
+            f'mask="url(#hero-wind-mask-1)" />',
+            f'      <path class="wind-wake-arc wind-wake-arc-2" d="{wake_2_d}" fill="none" '
+            f'stroke="{palette.line_secondary}" stroke-width="0.7" stroke-dasharray="4 5" '
+            f'mask="url(#hero-wind-mask-2)" />',
+            "    </g>",
+            '    <g class="kasa-wind-fall">',
             '      <g class="kasa-hover">',
             f'        <g transform="rotate({_KASA_TILT_DEG:.1f} {_KASA_CX:.1f} {_KASA_CY:.1f})">',
             f'          <path d="{hat_silhouette_d}" fill="{palette.bg_canvas}" '
@@ -307,44 +330,44 @@ def _render_kasa_schematic(palette: ThemePalette) -> tuple[str, str]:
             "      </g>",
             "    </g>",
             '    <g aria-hidden="true">',
-            f'      <line x1="{dim_l[0]:.1f}" y1="{dim_l[1] + 5.0:.1f}" '
-            f'x2="{dim_dl[0]:.1f}" y2="{dim_dl[1] + 4.0:.1f}" '
-            f'stroke="{palette.line_secondary}" stroke-width="0.55" />',
-            f'      <line x1="{dim_r[0]:.1f}" y1="{dim_r[1] + 5.0:.1f}" '
-            f'x2="{dim_dr[0]:.1f}" y2="{dim_dr[1] + 4.0:.1f}" '
-            f'stroke="{palette.line_secondary}" stroke-width="0.55" />',
-            f'      <line x1="{dim_dl[0]:.1f}" y1="{dim_dl[1]:.1f}" '
-            f'x2="{dim_gap_l[0]:.1f}" y2="{dim_gap_l[1]:.1f}" '
-            f'stroke="{palette.line_secondary}" stroke-width="0.6" />',
-            f'      <line x1="{dim_gap_r[0]:.1f}" y1="{dim_gap_r[1]:.1f}" '
-            f'x2="{dim_dr[0]:.1f}" y2="{dim_dr[1]:.1f}" '
-            f'stroke="{palette.line_secondary}" stroke-width="0.6" />',
-            f'      <circle cx="{dim_dl[0]:.1f}" cy="{dim_dl[1]:.1f}" r="1.4" '
+            f'      <path class="kasa-dim-draw" d="M {dim_l[0]:.1f} {dim_l[1] + 5.0:.1f} '
+            f'L {dim_dl[0]:.1f} {dim_dl[1] + 4.0:.1f}" pathLength="100" '
+            f'fill="none" stroke="{palette.line_secondary}" stroke-width="0.55" stroke-dasharray="102" />',
+            f'      <path class="kasa-dim-draw" d="M {dim_r[0]:.1f} {dim_r[1] + 5.0:.1f} '
+            f'L {dim_dr[0]:.1f} {dim_dr[1] + 4.0:.1f}" pathLength="100" '
+            f'fill="none" stroke="{palette.line_secondary}" stroke-width="0.55" stroke-dasharray="102" />',
+            f'      <path class="kasa-dim-draw" d="M {dim_dl[0]:.1f} {dim_dl[1]:.1f} '
+            f'L {dim_gap_l[0]:.1f} {dim_gap_l[1]:.1f}" pathLength="100" '
+            f'fill="none" stroke="{palette.line_secondary}" stroke-width="0.6" stroke-dasharray="102" />',
+            f'      <path class="kasa-dim-draw" d="M {dim_dr[0]:.1f} {dim_dr[1]:.1f} '
+            f'L {dim_gap_r[0]:.1f} {dim_gap_r[1]:.1f}" pathLength="100" '
+            f'fill="none" stroke="{palette.line_secondary}" stroke-width="0.6" stroke-dasharray="102" />',
+            f'      <circle class="kasa-dim-fade" cx="{dim_dl[0]:.1f}" cy="{dim_dl[1]:.1f}" r="1.4" '
             f'fill="{palette.line_secondary}" />',
-            f'      <circle cx="{dim_dr[0]:.1f}" cy="{dim_dr[1]:.1f}" r="1.4" '
+            f'      <circle class="kasa-dim-fade" cx="{dim_dr[0]:.1f}" cy="{dim_dr[1]:.1f}" r="1.4" '
             f'fill="{palette.line_secondary}" />',
-            f'      <text x="{dim_mid[0]:.1f}" y="{dim_mid[1] + 3.2:.1f}" '
-            f'text-anchor="middle" class="t-mono" font-size="9.5" '
+            f'      <text class="t-mono kasa-dim-fade" x="{dim_mid[0]:.1f}" y="{dim_mid[1] + 3.2:.1f}" '
+            f'text-anchor="middle" font-size="9.5" '
             f'fill="{palette.ink_callout}" '
             f'transform="rotate({_KASA_TILT_DEG:.1f} {dim_mid[0]:.1f} {dim_mid[1]:.1f})">'
             f"184.0</text>",
-            f'      <line x1="{ang_v[0]:.1f}" y1="{ang_v[1]:.1f}" '
+            f'      <line class="kasa-dim-fade" x1="{ang_v[0]:.1f}" y1="{ang_v[1]:.1f}" '
             f'x2="{ang_v[0] - 28.0:.1f}" y2="{ang_v[1]:.1f}" '
             f'stroke="{palette.line_secondary}" stroke-width="0.55" stroke-dasharray="2 2" />',
-            f'      <line x1="{ang_v[0]:.1f}" y1="{ang_v[1]:.1f}" '
-            f'x2="{ang_v[0] - 27.1:.1f}" y2="{ang_v[1] - 7.0:.1f}" '
-            f'stroke="{palette.line_secondary}" stroke-width="0.55" />',
-            f'      <path d="M {ang_v[0] - 21.0:.1f} {ang_v[1]:.1f} '
-            f'A 21 21 0 0 1 {ang_v[0] - 20.3:.1f} {ang_v[1] - 5.3:.1f}" '
-            f'fill="none" stroke="{palette.line_secondary}" stroke-width="0.65" />',
-            f'      <text x="{ang_v[0] - 32.0:.1f}" y="{ang_v[1] - 1.5:.1f}" '
-            f'text-anchor="end" class="t-mono" font-size="9.5" '
+            f'      <path class="kasa-dim-draw" d="M {ang_v[0]:.1f} {ang_v[1]:.1f} '
+            f'L {ang_v[0] - 27.1:.1f} {ang_v[1] - 7.0:.1f}" pathLength="100" '
+            f'fill="none" stroke="{palette.line_secondary}" stroke-width="0.55" stroke-dasharray="102" />',
+            f'      <path class="kasa-dim-draw" d="M {ang_v[0] - 21.0:.1f} {ang_v[1]:.1f} '
+            f'A 21 21 0 0 1 {ang_v[0] - 20.3:.1f} {ang_v[1] - 5.3:.1f}" pathLength="100" '
+            f'fill="none" stroke="{palette.line_secondary}" stroke-width="0.65" stroke-dasharray="102" />',
+            f'      <text class="t-mono kasa-dim-fade" x="{ang_v[0] - 32.0:.1f}" y="{ang_v[1] - 1.5:.1f}" '
+            f'text-anchor="end" font-size="9.5" '
             f'fill="{palette.ink_callout}">14.5°</text>',
             "    </g>",
             "  </g>",
         ]
     )
-    return svg_group, kasa_brim_contour_d
+    return svg_group, kasa_defs
 
 
 def _render_sensu_schematic(palette: ThemePalette) -> tuple[str, str]:
@@ -763,7 +786,95 @@ def _render_vermilion_trace(palette: ThemePalette) -> str:
     )
 
 
-def _render_callouts(palette: ThemePalette) -> str:
+def _animated_callout(
+    idx: int,
+    ax: float,
+    ay: float,
+    lx: float,
+    ly: float,
+    label: str,
+    palette: ThemePalette,
+    *,
+    delay_s: float,
+    anchor: str = "start",
+    sublabel: str = "",
+) -> tuple[str, str, str]:
+    dx = 5.0 if anchor == "start" else -5.0
+    vis_label = " ".join(label.split())
+    vis_sub = " ".join(sublabel.split()) if sublabel else ""
+    label_w = len(vis_label) * 6.02
+    sub_w = len(vis_sub) * 5.72 if vis_sub else 0.0
+    text_w = max(label_w, sub_w)
+    clip_w = round(text_w + 6.0, 1)
+    cursor_travel = round(text_w + 3.0, 1)
+    clip_y = round(ly - 10.0, 1)
+    clip_h = 29.0 if sublabel else 18.0
+    if anchor == "start":
+        clip_x = round(lx + 3.0, 1)
+        cursor_x = round(lx + 4.0, 1)
+        cursor_dx = cursor_travel
+        wipe_dir = "note-wipe-start"
+    else:
+        clip_x = round(lx - 3.0 - clip_w, 1)
+        cursor_x = round(lx - 5.5, 1)
+        cursor_dx = -cursor_travel
+        wipe_dir = "note-wipe-end"
+
+    leader_delay = round(delay_s + 0.08, 2)
+    wipe_delay = round(delay_s + 0.13, 2)
+
+    defs_chunk = "\n".join(
+        [
+            f'    <mask id="hero-leader-mask-{idx}" maskUnits="userSpaceOnUse" x="0" y="0" width="840" height="416">',
+            f'      <path class="note-leader-mask note-leader-mask-{idx}" '
+            f'd="M {ax:.1f} {ay:.1f} L {lx:.1f} {ly:.1f}" pathLength="100" '
+            f'fill="none" stroke="white" stroke-width="4" stroke-dasharray="102" />',
+            "    </mask>",
+            f'    <clipPath id="hero-note-clip-{idx}">',
+            f'      <rect class="note-wipe {wipe_dir} note-wipe-{idx}" '
+            f'x="{clip_x:.1f}" y="{clip_y:.1f}" width="{clip_w:.1f}" height="{clip_h:.1f}" />',
+            "    </clipPath>",
+        ]
+    )
+
+    sub = (
+        f'\n      <text x="{lx + dx:.1f}" y="{ly + 12.5:.1f}" text-anchor="{anchor}" '
+        f'class="t-mono" font-size="9.5" fill="{palette.ink_callout}">{esc(sublabel)}</text>'
+        if sublabel
+        else ""
+    )
+
+    group_chunk = "\n".join(
+        [
+            f'  <g class="cad-note cad-note-{idx}">',
+            f'    <rect class="note-anchor note-anchor-{idx}" x="{ax - 2.0:.1f}" y="{ay - 2.0:.1f}" '
+            f'width="4.0" height="4.0" fill="{palette.bg_canvas}" '
+            f'stroke="{palette.line_secondary}" stroke-width="0.85" />',
+            f'    <path class="note-leader" d="M {ax:.1f} {ay:.1f} L {lx:.1f} {ly:.1f}" fill="none" '
+            f'stroke="{palette.line_secondary}" stroke-width="0.75" stroke-dasharray="2.5 2.5" '
+            f'mask="url(#hero-leader-mask-{idx})" />',
+            f'    <g clip-path="url(#hero-note-clip-{idx})">',
+            f'      <text x="{lx + dx:.1f}" y="{ly + 3.0:.1f}" text-anchor="{anchor}" '
+            f'class="t-mono" font-size="10" fill="{palette.ink_secondary}">{esc(label)}</text>{sub}',
+            "    </g>",
+            f'    <rect class="note-cursor note-cursor-{idx}" x="{cursor_x:.1f}" y="{ly - 6.5:.1f}" '
+            f'width="1.5" height="12.0" fill="{palette.signal_vermilion}" aria-hidden="true" />',
+            "  </g>",
+        ]
+    )
+
+    css_chunk = "\n".join(
+        [
+            f"      .note-anchor-{idx} {{ animation-delay: {delay_s:.2f}s; }}",
+            f"      .note-leader-mask-{idx} {{ animation-delay: {leader_delay:.2f}s; }}",
+            f"      .note-wipe-{idx} {{ animation-delay: {wipe_delay:.2f}s; }}",
+            f"      .note-cursor-{idx} {{ --cursor-dx: {cursor_dx:.1f}px; animation-delay: {wipe_delay:.2f}s, {wipe_delay:.2f}s; }}",
+        ]
+    )
+    return defs_chunk, group_chunk, css_chunk
+
+
+def _render_callouts(palette: ThemePalette) -> tuple[str, str, str]:
     rib_phi = 5.0 * math.pi / 7.0
     rib_lx = _KASA_CX + 51.0 * math.cos(rib_phi)
     rib_ly = 144.0 + 11.8 * math.sin(rib_phi)
@@ -781,59 +892,33 @@ def _render_callouts(palette: ThemePalette) -> str:
     sensu_ay = round(_SENSU_CY + 96.0 * math.sin(sensu_rad), 1)
 
     collar_anchor = _blade_pt(262.0, 8.4)
-    return "\n".join(
-        [
-            cad_callout(
-                rib_anchor[0],
-                rib_anchor[1],
-                178.0,
-                82.0,
-                "U-01  Kasa crown rib",
-                palette,
-                anchor="end",
-                sublabel="striped panel · hatched",
-            ),
-            cad_callout(
-                brim_anchor[0],
-                brim_anchor[1],
-                146.0,
-                264.0,
-                "U-02  Brim contour",
-                palette,
-                anchor="end",
-                sublabel="tangent 14.5°",
-            ),
-            cad_callout(
-                blade_anchor[0],
-                blade_anchor[1],
-                414.0,
-                76.0,
-                "B-01  Benihime axis",
-                palette,
-                anchor="end",
-                sublabel="x 0486 y 0168",
-            ),
-            cad_callout(
-                sensu_ax,
-                sensu_ay,
-                658.0,
-                64.0,
-                "S-03  Sensu arc · 74.0°",
-                palette,
-                anchor="start",
-            ),
-            cad_callout(
-                collar_anchor[0],
-                collar_anchor[1],
-                664.0,
-                216.0,
-                "B-02  Shirasaya collar",
-                palette,
-                anchor="start",
-                sublabel="cutaway tang",
-            ),
-        ]
+    specs = (
+        (1, rib_anchor[0], rib_anchor[1], 178.0, 82.0, "U-01  Kasa crown rib", 2.25, "end", "striped panel · hatched"),
+        (2, brim_anchor[0], brim_anchor[1], 146.0, 264.0, "U-02  Brim contour", 2.40, "end", "tangent 14.5°"),
+        (3, blade_anchor[0], blade_anchor[1], 414.0, 76.0, "B-01  Benihime axis", 2.60, "end", "x 0486 y 0168"),
+        (4, sensu_ax, sensu_ay, 658.0, 64.0, "S-03  Sensu arc · 74.0°", 2.75, "start", ""),
+        (5, collar_anchor[0], collar_anchor[1], 664.0, 216.0, "B-02  Shirasaya collar", 2.88, "start", "cutaway tang"),
     )
+    defs_parts: list[str] = []
+    group_parts: list[str] = []
+    css_parts: list[str] = []
+    for idx, ax, ay, lx, ly, label, delay_s, anchor, sublabel in specs:
+        d_part, g_part, c_part = _animated_callout(
+            idx,
+            ax,
+            ay,
+            lx,
+            ly,
+            label,
+            palette,
+            delay_s=delay_s,
+            anchor=anchor,
+            sublabel=sublabel,
+        )
+        defs_parts.append(d_part)
+        group_parts.append(g_part)
+        css_parts.append(c_part)
+    return "\n".join(defs_parts), "\n".join(group_parts), "\n".join(css_parts)
 
 
 def _render_editorial_footer(profile: ProfileData, palette: ThemePalette) -> str:
@@ -877,28 +962,97 @@ def _render_editorial_footer(profile: ProfileData, palette: ThemePalette) -> str
 def render_hero(profile: ProfileData, theme: ThemeName) -> str:
     spec = CANVAS_SPECS["hero"]
     palette = get_palette(theme)
-    kasa_svg, _ = _render_kasa_schematic(palette)
+    kasa_svg, kasa_defs = _render_kasa_schematic(palette)
     sensu_svg, _ = _render_sensu_schematic(palette)
+    callout_defs, callouts_svg, callout_css = _render_callouts(palette)
 
     defs_body = "\n".join(
         [
             '    <clipPath id="hero-draft-zone">',
-            '      <rect x="28" y="52" width="784" height="242" />',
+            '      <rect x="28" y="46" width="784" height="262" />',
             "    </clipPath>",
             '    <pattern id="hero-hatch-sage" width="4.5" height="4.5" '
             'patternUnits="userSpaceOnUse" patternTransform="rotate(45)">',
             f'      <line x1="0" y1="0" x2="0" y2="4.5" '
             f'stroke="{palette.hatch_dark}" stroke-width="0.65" opacity="0.55" />',
             "    </pattern>",
+            kasa_defs,
+            callout_defs,
         ]
     )
 
     style_css = f"""
-      @keyframes kasaLand {{
-        0% {{ opacity: 0; transform: translate(-48px, -28px) rotate(-26deg) scale(0.88); }}
-        62% {{ opacity: 1; transform: translate(3px, 4px) rotate(3.2deg) scale(1.01); }}
-        80% {{ opacity: 1; transform: translate(-1.5px, -1.5px) rotate(-1.2deg) scale(0.995); }}
+      @keyframes kasaWindFall {{
+        0% {{ opacity: 0; transform: translate(-46px, -112px) rotate(-19deg) scale(0.92); }}
+        12% {{ opacity: 1; transform: translate(-20px, -84px) rotate(-14deg) scale(0.95); }}
+        36% {{ opacity: 1; transform: translate(26px, -48px) rotate(11.5deg) scale(0.98); }}
+        60% {{ opacity: 1; transform: translate(-15px, -19px) rotate(-7.5deg) scale(1); }}
+        79% {{ opacity: 1; transform: translate(5px, -4px) rotate(3deg) scale(1); }}
+        91% {{ opacity: 1; transform: translate(-1.5px, 2.5px) rotate(-1.3deg) scale(1.005); }}
         100% {{ opacity: 1; transform: translate(0px, 0px) rotate(0deg) scale(1); }}
+      }}
+      @keyframes windWakeDraw {{
+        0% {{ stroke-dashoffset: 102; }}
+        100% {{ stroke-dashoffset: 0; }}
+      }}
+      @keyframes windWakeFade {{
+        0% {{ opacity: 0; }}
+        18% {{ opacity: 0.62; }}
+        72% {{ opacity: 0.48; }}
+        100% {{ opacity: 0.16; }}
+      }}
+      @keyframes kasaDimDraw {{
+        0% {{ opacity: 0; stroke-dashoffset: 102; }}
+        12% {{ opacity: 1; }}
+        100% {{ opacity: 1; stroke-dashoffset: 0; }}
+      }}
+      @keyframes kasaDimFade {{
+        0% {{ opacity: 0; }}
+        100% {{ opacity: 1; }}
+      }}
+      @keyframes noteAnchorLock {{
+        0% {{
+          opacity: 0;
+          transform: scale(1.9);
+          stroke: {palette.signal_vermilion};
+          stroke-width: 1.4;
+        }}
+        28% {{
+          opacity: 1;
+          transform: scale(1.22);
+          stroke: {palette.signal_vermilion};
+          stroke-width: 1.25;
+        }}
+        68% {{
+          opacity: 1;
+          transform: scale(0.96);
+          stroke: {palette.signal_vermilion};
+          stroke-width: 1.0;
+        }}
+        100% {{
+          opacity: 1;
+          transform: scale(1);
+          stroke: {palette.line_secondary};
+          stroke-width: 0.85;
+        }}
+      }}
+      @keyframes noteLeaderDraw {{
+        0% {{ stroke-dashoffset: 102; }}
+        100% {{ stroke-dashoffset: 0; }}
+      }}
+      @keyframes noteWipe {{
+        0% {{ transform: scaleX(0); }}
+        100% {{ transform: scaleX(1); }}
+      }}
+      @keyframes noteCursorMove {{
+        0% {{ transform: translateX(0px); }}
+        100% {{ transform: translateX(var(--cursor-dx)); }}
+      }}
+      @keyframes noteCursorFade {{
+        0% {{ opacity: 0; }}
+        8% {{ opacity: 0.95; }}
+        70% {{ opacity: 0.85; }}
+        92%, 100% {{ opacity: 0; }}
       }}
       @keyframes kasaHover {{
         0%, 14% {{ transform: translateY(0px) rotate(0deg); }}
@@ -1002,15 +1156,63 @@ def render_hero(profile: ProfileData, theme: ThemeName) -> str:
         0%, 100% {{ opacity: 0.42; }}
         50% {{ opacity: 1; }}
       }}
-      .kasa-land {{
+      .kasa-wind-fall {{
         transform-box: fill-box;
         transform-origin: 50% 60%;
-        animation: kasaLand 1.4s {EASE_OUT} 1 forwards;
+        animation: kasaWindFall 2.4s {EASE_IN_OUT} 1 both;
       }}
+      .wind-wake-draw-1 {{
+        animation: windWakeDraw 1.8s {EASE_IN_OUT} 0.2s 1 both;
+      }}
+      .wind-wake-draw-2 {{
+        animation: windWakeDraw 1.68s {EASE_IN_OUT} 0.32s 1 both;
+      }}
+      .wind-wake-arc-1 {{
+        opacity: 0.16;
+        animation: windWakeFade 2.4s {EASE_IN_OUT} 0.2s 1 both;
+      }}
+      .wind-wake-arc-2 {{
+        opacity: 0.16;
+        animation: windWakeFade 2.28s {EASE_IN_OUT} 0.32s 1 both;
+      }}
+      .kasa-dim-draw {{
+        animation: kasaDimDraw 0.55s {EASE_OUT} 2.35s 1 both;
+      }}
+      .kasa-dim-fade {{
+        animation: kasaDimFade 0.55s {EASE_OUT} 2.42s 1 both;
+      }}
+      .note-anchor {{
+        transform-box: fill-box;
+        transform-origin: center center;
+        animation: noteAnchorLock 0.35s {EASE_OUT} 1 both;
+      }}
+      .note-leader-mask {{
+        animation: noteLeaderDraw 0.38s {EASE_OUT} 1 both;
+      }}
+      .note-wipe {{
+        transform-box: fill-box;
+        animation: noteWipe 0.45s {EASE_OUT} 1 both;
+      }}
+      .note-wipe-start {{
+        transform-origin: left center;
+      }}
+      .note-wipe-end {{
+        transform-origin: right center;
+      }}
+      .note-cursor {{
+        transform-box: fill-box;
+        transform-origin: center center;
+        opacity: 0;
+        animation:
+          noteCursorMove 0.45s {EASE_OUT} 1 both,
+          noteCursorFade 0.45s linear 1 both;
+      }}
+{callout_css}
       .kasa-hover {{
         transform-box: fill-box;
         transform-origin: 50% 60%;
         animation: kasaHover {MOTION["scan_duration"]} {EASE_IN_OUT} infinite;
+        animation-delay: 2.5s;
       }}
       .shirasaya-sheath {{
         transform-box: fill-box;
@@ -1090,8 +1292,8 @@ def render_hero(profile: ProfileData, theme: ThemeName) -> str:
       }}
     """.strip()
 
-    reduced_motion_rules = """
-        .kasa-land,
+    reduced_motion_rules = f"""
+        .kasa-wind-fall,
         .kasa-hover,
         .shirasaya-sheath,
         .blade-recoil,
@@ -1099,37 +1301,51 @@ def render_hero(profile: ProfileData, theme: ThemeName) -> str:
         .mekugi-drop,
         .sensu-fan,
         .kido-orbit-ring,
-        .datum-pulse {
+        .datum-pulse,
+        .kasa-dim-fade,
+        .note-anchor,
+        .note-wipe {{
           opacity: 1 !important;
           transform: none !important;
-        }
+        }}
+        .note-anchor {{
+          stroke: {palette.line_secondary} !important;
+          stroke-width: 0.85 !important;
+        }}
+        .wind-wake-draw,
+        .kasa-dim-draw,
+        .note-leader-mask,
         .benihime-edge-glow,
         .signal-packet-a,
         .signal-packet-b,
         .signal-packet-c,
-        .triangulation-packet {
+        .triangulation-packet {{
           opacity: 1 !important;
           stroke-dashoffset: 0 !important;
-        }
-        .benihime-edge-soft {
+        }}
+        .wind-wake-arc {{
+          opacity: 0.16 !important;
+        }}
+        .benihime-edge-soft {{
           opacity: 0.28 !important;
           stroke-dashoffset: 0 !important;
-        }
-        .triangulation-beam {
+        }}
+        .triangulation-beam {{
           opacity: 0.45 !important;
           stroke-dashoffset: 0 !important;
-        }
-        .vertex-lock {
+        }}
+        .vertex-lock {{
           opacity: 0.72 !important;
           transform: none !important;
-        }
-        .impact-reticle {
+        }}
+        .impact-reticle,
+        .note-cursor {{
           opacity: 0 !important;
           transform: none !important;
-        }
-        .live-dot {
+        }}
+        .live-dot {{
           opacity: 1 !important;
-        }
+        }}
     """.strip()
 
     body = "\n".join(
@@ -1142,7 +1358,7 @@ def render_hero(profile: ProfileData, theme: ThemeName) -> str:
             sensu_svg,
             _render_benihime_shikomizue(palette),
             _render_vermilion_trace(palette),
-            _render_callouts(palette),
+            callouts_svg,
             _render_editorial_footer(profile, palette),
         ]
     )

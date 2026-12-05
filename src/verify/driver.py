@@ -10,14 +10,27 @@ import zlib
 
 from playwright.sync_api import sync_playwright
 
-from src.shared.paths import ARTIFACTS_DIR, README_PATH, REPO_ROOT, SVG_MODULES
+from src.shared.paths import (
+    ARTIFACTS_DIR,
+    NAV_TILE_IDS,
+    README_PATH,
+    REPO_ROOT,
+    SVG_MODULES,
+)
 
 VIEWPORT = {"width": 960, "height": 1400}
 MOBILE_VIEWPORT = {"width": 390, "height": 844}
 MOBILE_DEVICE_SCALE_FACTOR = 3
-MOBILE_MIN_IMG_WIDTH = 340
-MOBILE_MAX_IMG_WIDTH = 390
+PLATE_NATURAL_WIDTH = 840
+NAV_TILE_NATURAL_WIDTH = 174
+MOBILE_PLATE_MIN_WIDTH = 340
+MOBILE_PLATE_MAX_WIDTH = 390
+MOBILE_NAV_MIN_WIDTH = 150
+MOBILE_NAV_MAX_WIDTH = 180
 MOBILE_MAX_ASPECT_DELTA = 0.08
+MOBILE_MAX_PLATE_GAP_PX = 24.0
+MOBILE_MAX_HERO_TELEMETRY_GAP_PX = 100.0
+EXPECTED_IMG_COUNT = len(SVG_MODULES) + len(NAV_TILE_IDS)
 
 CLS_INIT_SCRIPT = """
 (() => {
@@ -52,6 +65,10 @@ DOM_INSPECT_SCRIPT = """
       clientHeight: img.clientHeight,
       rectWidth: rect.width,
       rectHeight: rect.height,
+      rectTop: rect.top,
+      rectBottom: rect.bottom,
+      rectLeft: rect.left,
+      rectRight: rect.right,
     };
   });
   return {
@@ -155,15 +172,11 @@ def _build_preview_html(readme_text: str) -> str:
       box-sizing: border-box;
       word-wrap: break-word;
     }}
-    picture {{
-      display: block;
-      max-width: 100%;
-    }}
     img {{
       max-width: 100%;
       height: auto;
-      display: block;
-      margin: 0 auto;
+      border-style: none;
+      box-sizing: content-box;
     }}
     @media (max-width: 500px) {{
       main {{
@@ -347,9 +360,10 @@ def _assert_common_dom(
     failures: list[str] = []
     imgs = dom["imgs"]
 
-    if len(imgs) != len(SVG_MODULES):
+    if len(imgs) != EXPECTED_IMG_COUNT:
         failures.append(
-            f"{flow_name}: expected {len(SVG_MODULES)} <img> elements (matching SVG_MODULES), "
+            f"{flow_name}: expected {EXPECTED_IMG_COUNT} <img> elements "
+            f"({len(SVG_MODULES)} plates + {len(NAV_TILE_IDS)} nav tiles), "
             f"found {len(imgs)}"
         )
 
@@ -386,8 +400,9 @@ def _assert_mobile_layout(
     flow_name: str,
     dom: dict[str, Any],
     max_viewport_width: int,
-) -> list[str]:
+) -> tuple[list[str], dict[str, float]]:
     failures: list[str] = []
+    gaps: dict[str, float] = {}
 
     if dom["scrollWidth"] > max_viewport_width:
         failures.append(
@@ -395,6 +410,7 @@ def _assert_mobile_layout(
             f"(scrollWidth={dom['scrollWidth']} > {max_viewport_width})"
         )
 
+    plate_by_mod: dict[str, dict[str, Any]] = {}
     for idx, img in enumerate(dom["imgs"], start=1):
         cw = img["clientWidth"]
         ch = img["clientHeight"]
@@ -402,16 +418,33 @@ def _assert_mobile_layout(
         rh = float(img.get("rectHeight") or ch)
         nw = img["naturalWidth"]
         nh = img["naturalHeight"]
+        src = str(img.get("src", ""))
 
-        if cw < MOBILE_MIN_IMG_WIDTH or cw > MOBILE_MAX_IMG_WIDTH:
+        for mod in SVG_MODULES:
+            if src.startswith(f"./assets/{mod}-"):
+                plate_by_mod[mod] = img
+                break
+
+        if nw == PLATE_NATURAL_WIDTH:
+            if cw < MOBILE_PLATE_MIN_WIDTH or cw > MOBILE_PLATE_MAX_WIDTH:
+                failures.append(
+                    f"{flow_name}: plate <img> #{idx} ({src}) mobile clientWidth={cw}px "
+                    f"outside [{MOBILE_PLATE_MIN_WIDTH}, {MOBILE_PLATE_MAX_WIDTH}]"
+                )
+        elif nw == NAV_TILE_NATURAL_WIDTH:
+            if cw < MOBILE_NAV_MIN_WIDTH or cw > MOBILE_NAV_MAX_WIDTH:
+                failures.append(
+                    f"{flow_name}: nav tile <img> #{idx} ({src}) mobile clientWidth={cw}px "
+                    f"outside [{MOBILE_NAV_MIN_WIDTH}, {MOBILE_NAV_MAX_WIDTH}]"
+                )
+        else:
             failures.append(
-                f"{flow_name}: <img> #{idx} ({img['src']}) mobile clientWidth={cw}px "
-                f"outside [{MOBILE_MIN_IMG_WIDTH}, {MOBILE_MAX_IMG_WIDTH}]"
+                f"{flow_name}: <img> #{idx} ({src}) unexpected naturalWidth={nw}px on mobile"
             )
 
         if rh <= 0 or nh <= 0:
             failures.append(
-                f"{flow_name}: <img> #{idx} ({img['src']}) invalid height for aspect ratio "
+                f"{flow_name}: <img> #{idx} ({src}) invalid height for aspect ratio "
                 f"check (rendered={rw:.2f}x{rh:.2f}, natural={nw}x{nh})"
             )
         else:
@@ -420,12 +453,46 @@ def _assert_mobile_layout(
             ratio_delta = abs(rendered_ratio - natural_ratio)
             if ratio_delta >= MOBILE_MAX_ASPECT_DELTA:
                 failures.append(
-                    f"{flow_name}: <img> #{idx} ({img['src']}) aspect ratio distorted on mobile "
+                    f"{flow_name}: <img> #{idx} ({src}) aspect ratio distorted on mobile "
                     f"(rendered={rendered_ratio:.3f}, natural={natural_ratio:.3f}, "
                     f"delta={ratio_delta:.3f} >= {MOBILE_MAX_ASPECT_DELTA})"
                 )
 
-    return failures
+    if "telemetry" in plate_by_mod and "index" in plate_by_mod:
+        tel_idx_gap = round(
+            float(plate_by_mod["index"]["rectTop"])
+            - float(plate_by_mod["telemetry"]["rectBottom"]),
+            2,
+        )
+        gaps["telemetry_to_index_px"] = tel_idx_gap
+        if tel_idx_gap < -1.0 or tel_idx_gap > MOBILE_MAX_PLATE_GAP_PX:
+            failures.append(
+                f"{flow_name}: mobile continuity gap between telemetry and index is "
+                f"{tel_idx_gap:.1f}px (expected <= {MOBILE_MAX_PLATE_GAP_PX:.0f}px)"
+            )
+    else:
+        failures.append(
+            f"{flow_name}: unable to locate telemetry and index plates for mobile continuity check"
+        )
+
+    if "hero" in plate_by_mod and "telemetry" in plate_by_mod:
+        hero_tel_gap = round(
+            float(plate_by_mod["telemetry"]["rectTop"])
+            - float(plate_by_mod["hero"]["rectBottom"]),
+            2,
+        )
+        gaps["hero_to_telemetry_px"] = hero_tel_gap
+        if hero_tel_gap < 0.0 or hero_tel_gap > MOBILE_MAX_HERO_TELEMETRY_GAP_PX:
+            failures.append(
+                f"{flow_name}: mobile vertical gap between hero and telemetry (with 2x2 nav strip) "
+                f"is {hero_tel_gap:.1f}px (expected <= {MOBILE_MAX_HERO_TELEMETRY_GAP_PX:.0f}px)"
+            )
+    else:
+        failures.append(
+            f"{flow_name}: unable to locate hero and telemetry plates for mobile continuity check"
+        )
+
+    return failures, gaps
 
 
 def _run_flow(
@@ -508,8 +575,12 @@ def _run_flow(
     failures = _assert_common_dom(
         flow_name, dom, expected_suffix, console_errors, page_errors
     )
+    mobile_gaps: dict[str, float] | None = None
     if check_mobile_layout:
-        failures.extend(_assert_mobile_layout(flow_name, dom, viewport["width"]))
+        mobile_failures, mobile_gaps = _assert_mobile_layout(
+            flow_name, dom, viewport["width"]
+        )
+        failures.extend(mobile_failures)
 
     flow_data: dict[str, Any] = {
         "viewport": viewport,
@@ -526,6 +597,8 @@ def _run_flow(
         "screenshot": screenshot_path.relative_to(REPO_ROOT).as_posix(),
         "images": dom["imgs"],
     }
+    if mobile_gaps is not None:
+        flow_data["mobile_gaps"] = mobile_gaps
     if motion_report is not None:
         flow_data["motion"] = motion_report
     if ambient_motion_report is not None:
@@ -560,19 +633,19 @@ def run_runtime_verification() -> dict[str, Any]:
                 reduced_motion="no-preference",
                 expected_suffix="-dark.svg",
                 screenshot_path=ARTIFACTS_DIR / "proof-dark.png",
-                sample_times_ms=(120, 850),
-                settle_ms=1500,
-                ambient_sample_times_ms=(1700, 2900),
+                sample_times_ms=(200, 2600),
+                settle_ms=3500,
+                ambient_sample_times_ms=(3600, 5000),
             )
             if dark_data["motion"]["changed_pixels"] <= 0:
                 dark_failures.append(
-                    "dark_animated: expected visible entry motion between t=120ms and t=850ms "
+                    "dark_animated: expected visible entry motion between t=200ms and t=2600ms "
                     "(changed_pixels=0)"
                 )
             if dark_data["ambient_motion"]["changed_pixels"] <= 0:
                 dark_failures.append(
                     "dark_animated: expected continuous post-settle ambient motion between "
-                    "t=1700ms and t=2900ms (changed_pixels=0)"
+                    "t=3600ms and t=5000ms (changed_pixels=0)"
                 )
             flows["dark_animated"] = dark_data
             failures.extend(dark_failures)
@@ -586,7 +659,7 @@ def run_runtime_verification() -> dict[str, Any]:
                 expected_suffix="-light.svg",
                 screenshot_path=ARTIFACTS_DIR / "proof-light.png",
                 sample_times_ms=None,
-                settle_ms=1500,
+                settle_ms=3500,
             )
             flows["light_animated"] = light_data
             failures.extend(light_failures)
@@ -600,7 +673,7 @@ def run_runtime_verification() -> dict[str, Any]:
                 expected_suffix="-dark.svg",
                 screenshot_path=ARTIFACTS_DIR / "proof-mobile-dark.png",
                 sample_times_ms=None,
-                settle_ms=1500,
+                settle_ms=3500,
                 viewport=MOBILE_VIEWPORT,
                 device_scale_factor=MOBILE_DEVICE_SCALE_FACTOR,
                 is_mobile=True,
@@ -619,7 +692,7 @@ def run_runtime_verification() -> dict[str, Any]:
                 expected_suffix="-light.svg",
                 screenshot_path=ARTIFACTS_DIR / "proof-mobile-light.png",
                 sample_times_ms=None,
-                settle_ms=1500,
+                settle_ms=3500,
                 viewport=MOBILE_VIEWPORT,
                 device_scale_factor=MOBILE_DEVICE_SCALE_FACTOR,
                 is_mobile=True,

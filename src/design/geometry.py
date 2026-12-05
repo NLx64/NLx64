@@ -18,6 +18,8 @@ CANVAS_SPECS: dict[str, CanvasSpec] = {
     "footer": CanvasSpec(width=840, height=60, outer_radius=0, padding=24),
 }
 
+NAV_TILE_SPEC = CanvasSpec(width=174, height=30, outer_radius=0, padding=0)
+
 
 def concentric_radius(outer: int, inset: int) -> int:
     if outer <= 0:

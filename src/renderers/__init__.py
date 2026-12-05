@@ -5,6 +5,7 @@ from collections.abc import Callable
 from src.renderers.footer import render_footer
 from src.renderers.hero import render_hero
 from src.renderers.index import render_index
+from src.renderers.nav import render_nav_tile, render_nav_tiles
 from src.renderers.readme import render_readme
 from src.renderers.telemetry import render_telemetry
 from src.shared.models import ProfileData, ThemeName
@@ -26,6 +27,7 @@ def render_all_svgs(profile: ProfileData) -> dict[str, str]:
         renderer = _MODULE_RENDERERS[module]
         for theme in (ThemeName.DARK, ThemeName.LIGHT):
             outputs[f"{module}-{theme.value}.svg"] = renderer(profile, theme)
+    outputs.update(render_nav_tiles(profile))
     return outputs
 
 
@@ -34,6 +36,8 @@ __all__ = [
     "render_footer",
     "render_hero",
     "render_index",
+    "render_nav_tile",
+    "render_nav_tiles",
     "render_readme",
     "render_telemetry",
 ]

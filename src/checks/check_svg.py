@@ -3,8 +3,14 @@ from __future__ import annotations
 import re
 import xml.etree.ElementTree as ET
 
-from src.design.geometry import CANVAS_SPECS
-from src.shared.paths import ASSETS_DIR, REPO_ROOT, SVG_MODULES
+from src.design.geometry import CANVAS_SPECS, NAV_TILE_SPEC, CanvasSpec
+from src.shared.paths import (
+    ALL_SVG_IDS,
+    ASSETS_DIR,
+    NAV_TILE_IDS,
+    REPO_ROOT,
+    SVG_MODULES,
+)
 
 MAX_SVG_BYTES = 55_000
 MIN_INFINITE_DURATION_SECONDS = 6.0
@@ -79,6 +85,12 @@ def _parse_svg_length(raw: str | None) -> float | None:
         return None
 
 
+def _spec_for_svg(asset_id: str) -> CanvasSpec:
+    if asset_id in CANVAS_SPECS:
+        return CANVAS_SPECS[asset_id]
+    return NAV_TILE_SPEC
+
+
 def _check_infinite_durations(css: str, rel: str) -> list[str]:
     violations: list[str] = []
 
@@ -129,9 +141,9 @@ def _check_infinite_durations(css: str, rel: str) -> list[str]:
     return violations
 
 
-def _check_single_svg(mod: str, theme: str) -> list[str]:
+def _check_single_svg(asset_id: str, theme: str) -> list[str]:
     violations: list[str] = []
-    svg_path = ASSETS_DIR / f"{mod}-{theme}.svg"
+    svg_path = ASSETS_DIR / f"{asset_id}-{theme}.svg"
     rel = svg_path.relative_to(REPO_ROOT).as_posix()
 
     if not svg_path.exists():
@@ -150,7 +162,7 @@ def _check_single_svg(mod: str, theme: str) -> list[str]:
     except ET.ParseError as exc:
         return [*violations, f"{rel}: invalid XML: {exc}"]
 
-    spec = CANVAS_SPECS[mod]
+    spec = _spec_for_svg(asset_id)
     expected_vb = f"0 0 {spec.width} {spec.height}"
     if root.attrib.get("width") != str(spec.width):
         violations.append(
@@ -165,6 +177,8 @@ def _check_single_svg(mod: str, theme: str) -> list[str]:
             f"{rel}: root viewBox='{root.attrib.get('viewBox')}', expected '{expected_vb}'"
         )
 
+    is_nav_tile = asset_id in NAV_TILE_IDS
+
     for elem in root.iter():
         local = _local_name(elem.tag).lower()
         if local == "script":
@@ -174,23 +188,29 @@ def _check_single_svg(mod: str, theme: str) -> list[str]:
         for attr in elem.attrib:
             if EVENT_ATTR_RE.match(_local_name(attr)):
                 violations.append(f"{rel}: banned event handler attribute '{attr}'")
-        # Anti-Slop Drafting Plate Constraint: sharp architectural outer plates (rx=0, ry=0)
+        # Sharp architectural outer plates & nav tiles (rx=0, ry=0)
         if local == "rect":
             raw_width = (elem.attrib.get("width") or "").strip()
             width_val = _parse_svg_length(raw_width)
-            is_plate_rect = raw_width == "100%" or (
-                width_val is not None and width_val >= DRAFTING_PLATE_MIN_WIDTH
+            is_outer_rect = (
+                raw_width == "100%"
+                or (width_val is not None and width_val >= DRAFTING_PLATE_MIN_WIDTH)
+                or (
+                    is_nav_tile
+                    and width_val is not None
+                    and width_val >= spec.width - 2
+                )
             )
-            if is_plate_rect:
+            if is_outer_rect:
                 for corner_attr in ("rx", "ry"):
                     corner_val = _parse_svg_length(elem.attrib.get(corner_attr))
                     if corner_val is not None and corner_val > 0:
                         violations.append(
-                            f"{rel}: anti-slop drafting plate constraint violated: "
+                            f"{rel}: sharp architectural corner constraint violated: "
                             f"<rect width='{raw_width}' {corner_attr}='{elem.attrib.get(corner_attr)}'> "
-                            "must use sharp architectural corners (rx=0, ry=0)"
+                            "must use sharp corners (rx=0, ry=0)"
                         )
-        # Mobile Typography Floor Check: unreadable below 9.5px when 840px SVG scales to 390px
+        # Mobile typography floor check: unreadable below 9.5px on 390px viewports
         if local in ("text", "tspan") and "font-size" in elem.attrib:
             raw_fs = elem.attrib.get("font-size")
             fs_val = _parse_svg_length(raw_fs)
@@ -200,8 +220,7 @@ def _check_single_svg(mod: str, theme: str) -> list[str]:
                 violations.append(
                     f"{rel}: mobile typography floor violated on <{local}>{label}: "
                     f"font-size='{raw_fs}' ({fs_val:g}px < {MIN_MOBILE_FONT_SIZE}px); "
-                    "text below 9.5px becomes unreadable when GitHub Mobile scales an "
-                    "840px SVG down to 390px"
+                    "text below 9.5px becomes unreadable on GitHub Mobile viewports"
                 )
 
     if RAW_EVENT_ATTR_RE.search(content):
@@ -222,18 +241,17 @@ def _check_single_svg(mod: str, theme: str) -> list[str]:
             style_chunks.append(elem.text)
     css = "\n".join(style_chunks)
 
-    if "@keyframes" in css.lower():
-        rm_match = REDUCED_MOTION_RE.search(css)
-        if not rm_match:
+    rm_match = REDUCED_MOTION_RE.search(css)
+    if not rm_match:
+        violations.append(
+            f"{rel}: missing @media (prefers-reduced-motion: reduce) rule"
+        )
+    else:
+        rm_body = _extract_brace_block(css, rm_match.end() - 1)
+        if not re.search(r"animation\s*:\s*none", rm_body, re.IGNORECASE):
             violations.append(
-                f"{rel}: @keyframes present without @media (prefers-reduced-motion: reduce)"
+                f"{rel}: prefers-reduced-motion block must include 'animation: none'"
             )
-        else:
-            rm_body = _extract_brace_block(css, rm_match.end() - 1)
-            if not re.search(r"animation\s*:\s*none", rm_body, re.IGNORECASE):
-                violations.append(
-                    f"{rel}: prefers-reduced-motion block must include 'animation: none'"
-                )
 
     violations.extend(_check_infinite_durations(css, rel))
 
@@ -254,7 +272,7 @@ def _check_single_svg(mod: str, theme: str) -> list[str]:
                 f"{rel}: transform @keyframes requires 'transform-origin:' in <style>"
             )
 
-    if mod == "telemetry" and "tabular-nums" not in content:
+    if asset_id == "telemetry" and "tabular-nums" not in content:
         violations.append(f"{rel}: telemetry SVG must declare 'tabular-nums'")
 
     return violations
@@ -263,13 +281,13 @@ def _check_single_svg(mod: str, theme: str) -> list[str]:
 def run() -> list[str]:
     violations: list[str] = []
     expected_assets = {
-        f"{mod}-{theme}.svg"
-        for mod in SVG_MODULES
+        f"{asset_id}-{theme}.svg"
+        for asset_id in ALL_SVG_IDS
         for theme in ("dark", "light")
     }
-    for mod in SVG_MODULES:
+    for asset_id in ALL_SVG_IDS:
         for theme in ("dark", "light"):
-            violations.extend(_check_single_svg(mod, theme))
+            violations.extend(_check_single_svg(asset_id, theme))
 
     if ASSETS_DIR.exists():
         for svg_file in sorted(ASSETS_DIR.rglob("*.svg")):
@@ -277,7 +295,7 @@ def run() -> list[str]:
             if rel_to_assets not in expected_assets:
                 rel = svg_file.relative_to(REPO_ROOT).as_posix()
                 violations.append(
-                    f"{rel}: stale or unexpected SVG asset not in SVG_MODULES "
-                    f"({', '.join(SVG_MODULES)})"
+                    f"{rel}: stale or unexpected SVG asset not in expected set "
+                    f"({len(SVG_MODULES)} plates + {len(NAV_TILE_IDS)} nav tiles)"
                 )
     return violations

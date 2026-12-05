@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="840" height="356" viewBox="0 0 840 356" role="img" aria-label="NLx64 — Kinetic Telemetry Triptych">
   <title>NLx64 — Kinetic Telemetry Triptych</title>
-  <desc>Three-panel architectural telemetry covering live Detection (513), Agentic AI (67), ConvNet ML (2), and 12-month public cadence for NLx64.</desc>
+  <desc>Three-panel architectural telemetry covering live Detection (514), Agentic AI (67), ConvNet ML (2), and 12-month public cadence for NLx64.</desc>
   <style><![CDATA[
 .t-sans { font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
       .t-display { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; }
@@ -214,7 +214,7 @@
     <rect x="24.0" y="24" width="252.0" height="196" rx="0" fill="none" stroke="#2E2B26" stroke-width="0.85" />
     <polygon points="29.0,236.0 32.5,243.0 25.5,243.0" fill="#C94A38" />
     <text x="39.0" y="244" class="t-mono" font-size="13" font-weight="700" fill="#ECE6D6">Detection</text>
-    <text x="276.0" y="244" text-anchor="end" class="t-mono tel-num" font-size="20" font-weight="700" fill="#ECE6D6">513</text>
+    <text x="276.0" y="244" text-anchor="end" class="t-mono tel-num" font-size="20" font-weight="700" fill="#ECE6D6">514</text>
     <text x="24.0" y="262" class="t-mono" font-size="10.5" fill="#7A7468">research radar · tracked repos</text>
   </g>
   <g aria-label="Agentic AI schematic plate">

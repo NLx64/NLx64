@@ -16,3 +16,30 @@ SVG_MODULES: tuple[str, ...] = (
     "index",
     "footer",
 )
+
+NAV_GROUPS: dict[str, tuple[str, ...]] = {
+    "primary": (
+        "nav-lab",
+        "nav-blog",
+        "nav-kb",
+        "nav-skills",
+    ),
+    "work": (
+        "nav-work-kb",
+        "nav-work-skills",
+        "nav-work-agent",
+        "nav-work-ml",
+    ),
+    "connect": (
+        "nav-about",
+        "nav-projects",
+        "nav-x",
+        "nav-linkedin",
+    ),
+}
+
+NAV_TILE_IDS: tuple[str, ...] = tuple(
+    tile_id for group in NAV_GROUPS.values() for tile_id in group
+)
+
+ALL_SVG_IDS: tuple[str, ...] = (*SVG_MODULES, *NAV_TILE_IDS)
