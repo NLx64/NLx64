@@ -37,6 +37,11 @@ _BLADE_SIN = math.sin(_BLADE_RAD)
 _SENSU_CX = 566.0
 _SENSU_CY = 206.0
 
+_TRI_KASA = (334.0, 186.0)
+_TRI_CONVERGENCE = (486.0, 168.0)
+_TRI_SENSU = (566.0, 206.0)
+_TRI_COLLAR = (618.0, 130.0)
+
 
 def _blade_pt(s: float, n: float) -> tuple[float, float]:
     x = _BLADE_X0 + (s * _BLADE_COS) - (n * _BLADE_SIN)
@@ -137,14 +142,17 @@ def _render_drafting_axes(palette: ThemePalette) -> str:
             f'M {ix + tick_in:.1f} {iy:.1f} L {ix + tick_out:.1f} {iy:.1f}" '
             f'stroke="{palette.line_secondary}" stroke-width="0.8" stroke-opacity="0.82" />',
             "    </g>",
-            '    <g class="telemetry-scan">',
-            '      <rect x="28" y="52" width="44" height="242" fill="url(#hero-scan-wash)" />',
-            f'      <line x1="72" y1="52" x2="72" y2="294" '
-            f'stroke="{palette.signal_vermilion}" stroke-width="1" stroke-opacity="0.48" />',
-            f'      <line x1="72" y1="52" x2="72" y2="57" '
-            f'stroke="{palette.signal_vermilion}" stroke-width="1.3" stroke-opacity="0.78" />',
-            f'      <line x1="72" y1="289" x2="72" y2="294" '
-            f'stroke="{palette.signal_vermilion}" stroke-width="1.3" stroke-opacity="0.78" />',
+            '    <g aria-label="Geodesic Triangulation Sighting">',
+            f'      <path d="M {_TRI_KASA[0]:.1f} {_TRI_KASA[1]:.1f} '
+            f'L {_TRI_CONVERGENCE[0]:.1f} {_TRI_CONVERGENCE[1]:.1f} '
+            f'L {_TRI_SENSU[0]:.1f} {_TRI_SENSU[1]:.1f} Z" '
+            f'fill="none" stroke="{palette.line_secondary}" stroke-width="0.8" '
+            f'stroke-dasharray="3.5 4.5" stroke-opacity="0.56" />',
+            f'      <path d="M {_TRI_CONVERGENCE[0]:.1f} {_TRI_CONVERGENCE[1]:.1f} '
+            f'L {_TRI_COLLAR[0]:.1f} {_TRI_COLLAR[1]:.1f} '
+            f'L {_TRI_SENSU[0]:.1f} {_TRI_SENSU[1]:.1f}" '
+            f'fill="none" stroke="{palette.line_secondary}" stroke-width="0.75" '
+            f'stroke-dasharray="3 4.5" stroke-opacity="0.46" />',
             "    </g>",
             "  </g>",
         ]
@@ -244,15 +252,17 @@ def _render_kasa_schematic(palette: ThemePalette) -> tuple[str, str]:
 
     svg_group = "\n".join(
         [
-            '  <g aria-label="Kisuke Urahara Kasa Wireframe Schematic">',
-            f'    <g transform="rotate({_KASA_TILT_DEG:.1f} {_KASA_CX:.1f} {_KASA_CY:.1f})">',
-            f'      <path d="{hat_silhouette_d}" fill="{palette.bg_canvas}" '
-            f'fill-opacity="0.82" stroke="none" />',
-            f'      <path d="M {cx - rx_brim:.1f} {brim_y:.1f} '
+            '  <g id="kasa-group" aria-label="Kisuke Urahara Kasa Wireframe Schematic">',
+            '    <g class="kasa-land">',
+            '      <g class="kasa-hover">',
+            f'        <g transform="rotate({_KASA_TILT_DEG:.1f} {_KASA_CX:.1f} {_KASA_CY:.1f})">',
+            f'          <path d="{hat_silhouette_d}" fill="{palette.bg_canvas}" '
+            f'fill-opacity="0.86" stroke="none" />',
+            f'          <path d="M {cx - rx_brim:.1f} {brim_y:.1f} '
             f'A {rx_brim:.1f} {ry_brim:.1f} 0 0 1 {cx + rx_brim:.1f} {brim_y:.1f}" '
             f'fill="none" stroke="{palette.line_secondary}" stroke-width="0.7" '
             f'stroke-dasharray="3 3" />',
-            f'      <path d="M {cx - rx_band:.1f} {band_y:.1f} '
+            f'          <path d="M {cx - rx_band:.1f} {band_y:.1f} '
             f'A {rx_band:.1f} {ry_band:.1f} 0 0 1 {cx + rx_band:.1f} {band_y:.1f}" '
             f'fill="none" stroke="{palette.line_contour}" stroke-width="0.55" '
             f'stroke-dasharray="2.5 3" />',
@@ -261,35 +271,40 @@ def _render_kasa_schematic(palette: ThemePalette) -> tuple[str, str]:
             *top_spokes,
             *brim_ribs,
             *crown_ribs,
-            f'      <ellipse cx="{cx:.1f}" cy="{top_y:.1f}" rx="{rx_top:.1f}" '
+            f'          <ellipse cx="{cx:.1f}" cy="{top_y:.1f}" rx="{rx_top:.1f}" '
             f'ry="{ry_top:.1f}" fill="none" stroke="{palette.line_primary}" '
             f'stroke-width="0.85" />',
-            f'      <ellipse cx="{cx:.1f}" cy="{top_y:.1f}" rx="{rx_top - 4.0:.1f}" '
+            f'          <ellipse cx="{cx:.1f}" cy="{top_y:.1f}" rx="{rx_top - 4.0:.1f}" '
             f'ry="{ry_top - 1.5:.1f}" fill="none" stroke="{palette.line_contour}" '
             f'stroke-width="0.5" stroke-dasharray="2 3" />',
-            f'      <path d="M {cx - 3.5:.1f} {top_y - 1.5:.1f} L {cx + 3.5:.1f} {top_y - 1.5:.1f} '
+            f'          <path d="M {cx - 3.5:.1f} {top_y - 1.5:.1f} L {cx + 3.5:.1f} {top_y - 1.5:.1f} '
             f'M {cx:.1f} {top_y - 4.5:.1f} L {cx:.1f} {top_y + 1.5:.1f}" '
             f'stroke="{palette.line_secondary}" stroke-width="0.55" />',
-            f'      <path d="M {cx - rx_top + 3.0:.1f} {top_y + 3.0:.1f} '
+            f'          <path d="M {cx - rx_top + 3.0:.1f} {top_y + 3.0:.1f} '
             f'Q {cx - rx_mid + 3.0:.1f} {mid_y:.1f} {cx - rx_band + 3.0:.1f} {band_y - 4.0:.1f}" '
             f'fill="none" stroke="{palette.line_secondary}" stroke-width="0.55" />',
-            f'      <path d="M {cx + rx_top - 3.0:.1f} {top_y + 3.0:.1f} '
+            f'          <path d="M {cx + rx_top - 3.0:.1f} {top_y + 3.0:.1f} '
             f'Q {cx + rx_mid - 3.0:.1f} {mid_y:.1f} {cx + rx_band - 3.0:.1f} {band_y - 4.0:.1f}" '
             f'fill="none" stroke="{palette.line_secondary}" stroke-width="0.55" />',
-            f'      <path d="M {cx - rx_band + 1.0:.1f} {band_y - 4.5:.1f} '
+            f'          <path d="M {cx - rx_band + 1.0:.1f} {band_y - 4.5:.1f} '
             f'A {rx_band - 1.0:.1f} {ry_band - 0.6:.1f} 0 0 0 {cx + rx_band - 1.0:.1f} {band_y - 4.5:.1f}" '
             f'fill="none" stroke="{palette.line_primary}" stroke-width="0.75" />',
-            f'      <path d="M {cx - rx_band:.1f} {band_y:.1f} '
+            f'          <path d="M {cx - rx_band:.1f} {band_y:.1f} '
             f'A {rx_band:.1f} {ry_band:.1f} 0 0 0 {cx + rx_band:.1f} {band_y:.1f}" '
             f'fill="none" stroke="{palette.line_primary}" stroke-width="1.15" />',
-            f'      <path d="M {cx - rx_brim + 3.5:.1f} {brim_y - 1.8:.1f} '
+            f'          <path d="M {cx - rx_brim + 3.5:.1f} {brim_y - 1.8:.1f} '
             f'A {rx_brim - 3.5:.1f} {ry_brim - 2.0:.1f} 0 0 0 {cx + rx_brim - 3.5:.1f} {brim_y - 1.8:.1f}" '
             f'fill="none" stroke="{palette.line_secondary}" stroke-width="0.6" />',
-            f'      <path d="M {cx - rx_brim + 9.0:.1f} {brim_y + 3.5:.1f} '
+            f'          <path d="M {cx - rx_brim + 9.0:.1f} {brim_y + 3.5:.1f} '
             f'Q {cx:.1f} {brim_y + 19.5:.1f} {cx + rx_brim - 9.0:.1f} {brim_y + 3.5:.1f}" '
             f'fill="none" stroke="{palette.line_contour}" stroke-width="0.55" />',
-            f'      <path d="{hat_silhouette_d}" fill="none" '
+            f'          <path d="{hat_silhouette_d}" fill="none" '
             f'stroke="{palette.line_primary}" stroke-width="1.25" stroke-linejoin="round" />',
+            f'          <path class="signal-packet-c" d="{kasa_brim_contour_d}" fill="none" '
+            f'stroke="{palette.signal_sage}" stroke-width="1.6" '
+            f'stroke-linecap="round" stroke-dasharray="18 282" />',
+            "        </g>",
+            "      </g>",
             "    </g>",
             '    <g aria-hidden="true">',
             f'      <line x1="{dim_l[0]:.1f}" y1="{dim_l[1] + 5.0:.1f}" '
@@ -402,28 +417,33 @@ def _render_sensu_schematic(palette: ThemePalette) -> tuple[str, str]:
     svg_group = "\n".join(
         [
             '  <g aria-label="Sensu Folding Fan Geometry">',
+            '    <g class="sensu-fan">',
             *ribs,
-            f'    <path d="{outer_arc_d}" fill="none" stroke="{palette.line_contour}" '
+            f'      <path d="{outer_arc_d}" fill="none" stroke="{palette.line_contour}" '
             f'stroke-width="0.55" stroke-dasharray="3 3" />',
-            f'    <path d="{" ".join(outer_zig)}" fill="none" '
+            f'      <path d="{" ".join(outer_zig)}" fill="none" '
             f'stroke="{palette.line_secondary}" stroke-width="0.8" stroke-linejoin="miter" />',
-            f'    <path d="M {p0_mid[0]:.1f} {p0_mid[1]:.1f} '
+            f'      <path d="M {p0_mid[0]:.1f} {p0_mid[1]:.1f} '
             f'A {r_mid:.1f} {r_mid:.1f} 0 0 1 {p1_mid[0]:.1f} {p1_mid[1]:.1f}" '
             f'fill="none" stroke="{palette.line_contour}" stroke-width="0.45" '
             f'stroke-dasharray="2 4" />',
-            f'    <path d="M {p0_in[0]:.1f} {p0_in[1]:.1f} '
+            f'      <path d="M {p0_in[0]:.1f} {p0_in[1]:.1f} '
             f'A {r_inner:.1f} {r_inner:.1f} 0 0 1 {p1_in[0]:.1f} {p1_in[1]:.1f}" '
             f'fill="none" stroke="{palette.line_contour}" stroke-width="0.5" />',
-            f'    <path d="{" ".join(inner_zig)}" fill="none" '
+            f'      <path d="{" ".join(inner_zig)}" fill="none" '
             f'stroke="{palette.line_secondary}" stroke-width="0.7" stroke-linejoin="miter" />',
-            f'    <path d="M {a0[0]:.1f} {a0[1]:.1f} '
+            f'      <path d="M {a0[0]:.1f} {a0[1]:.1f} '
             f'A {r_ang:.1f} {r_ang:.1f} 0 0 1 {a1[0]:.1f} {a1[1]:.1f}" '
             f'fill="none" stroke="{palette.line_secondary}" stroke-width="0.55" />',
-            f'    <rect x="{ang_lbl[0] - 16.5:.1f}" y="{ang_lbl[1] - 6.0:.1f}" '
+            f'      <rect x="{ang_lbl[0] - 16.5:.1f}" y="{ang_lbl[1] - 6.0:.1f}" '
             f'width="33.0" height="12.0" fill="{palette.bg_canvas}" />',
-            f'    <text x="{ang_lbl[0]:.1f}" y="{ang_lbl[1] + 3.2:.1f}" '
+            f'      <text x="{ang_lbl[0]:.1f}" y="{ang_lbl[1] + 3.2:.1f}" '
             f'text-anchor="middle" class="t-mono" font-size="9.5" '
             f'fill="{palette.ink_callout}">74.0°</text>',
+            f'      <path class="signal-packet-b" d="{outer_arc_d}" fill="none" '
+            f'stroke="{palette.signal_vermilion}" stroke-width="1.7" '
+            f'stroke-linecap="round" stroke-dasharray="16 224" />',
+            "    </g>",
             f'    <circle cx="{cx:.1f}" cy="{cy:.1f}" r="4.0" fill="{palette.bg_canvas}" '
             f'stroke="{palette.line_primary}" stroke-width="0.85" />',
             f'    <circle cx="{cx:.1f}" cy="{cy:.1f}" r="1.5" fill="none" '
@@ -587,45 +607,53 @@ def _render_benihime_shikomizue(palette: ThemePalette) -> str:
     return "\n".join(
         [
             '  <g aria-label="Exploded Benihime Shikomizue Blueprint">',
-            f'    <path d="{blade_outline_d}" fill="{palette.bg_canvas}" '
-            f'fill-opacity="0.88" stroke="{palette.line_primary}" stroke-width="1.25" '
-            f'stroke-linejoin="round" />',
-            f'    <line x1="{yok_top[0]}" y1="{yok_top[1]}" x2="{yok_bot[0]}" y2="{yok_bot[1]}" '
-            f'stroke="{palette.line_secondary}" stroke-width="0.65" />',
-            f'    <path d="{shinogi_d}" fill="none" stroke="{palette.line_primary}" '
-            f'stroke-width="0.65" opacity="0.88" />',
-            f'    <path d="{hamon_d}" fill="none" stroke="{palette.line_secondary}" '
-            f'stroke-width="0.55" stroke-dasharray="4 3" />',
-            *spine_ticks,
-            f'    <polygon points="{hab_poly}" fill="{palette.bg_canvas}" '
-            f'stroke="{palette.line_primary}" stroke-width="1.15" stroke-linejoin="round" />',
-            *hab_grooves,
-            f'    <line x1="{axis_0[0]}" y1="{axis_0[1]}" x2="{axis_1[0]}" y2="{axis_1[1]}" '
-            f'stroke="{palette.line_secondary}" stroke-width="0.65" stroke-dasharray="3 3" />',
-            f'    <polygon points="{tang_poly}" fill="{palette.bg_canvas}" '
-            f'stroke="{palette.line_primary}" stroke-width="1.0" stroke-linejoin="round" />',
-            *tang_marks,
-            f'    <circle cx="{hole_c[0]}" cy="{hole_c[1]}" r="2.0" fill="{palette.bg_canvas}" '
-            f'stroke="{palette.line_primary}" stroke-width="0.75" />',
-            f'    <line x1="{pin_axis_0[0]}" y1="{pin_axis_0[1]}" '
-            f'x2="{pin_axis_1[0]}" y2="{pin_axis_1[1]}" '
-            f'stroke="{palette.line_secondary}" stroke-width="0.55" stroke-dasharray="2 2.5" />',
-            f'    <polygon points="{pin_poly}" fill="{palette.bg_canvas}" '
-            f'stroke="{palette.line_secondary}" stroke-width="0.85" />',
-            f'    <polygon points="{cane_poly}" fill="{palette.bg_canvas}" '
+            '    <g class="blade-recoil">',
+            f'      <path d="{blade_outline_d}" fill="{palette.bg_canvas}" '
             f'fill-opacity="0.92" stroke="{palette.line_primary}" stroke-width="1.25" '
             f'stroke-linejoin="round" />',
-            f'    <line x1="{bore_top_0[0]}" y1="{bore_top_0[1]}" '
+            f'      <line x1="{yok_top[0]}" y1="{yok_top[1]}" x2="{yok_bot[0]}" y2="{yok_bot[1]}" '
+            f'stroke="{palette.line_secondary}" stroke-width="0.65" />',
+            f'      <path d="{shinogi_d}" fill="none" stroke="{palette.line_primary}" '
+            f'stroke-width="0.65" opacity="0.88" />',
+            f'      <path d="{hamon_d}" fill="none" stroke="{palette.line_secondary}" '
+            f'stroke-width="0.55" stroke-dasharray="4 3" />',
+            *spine_ticks,
+            f'      <polygon points="{hab_poly}" fill="{palette.bg_canvas}" '
+            f'stroke="{palette.line_primary}" stroke-width="1.15" stroke-linejoin="round" />',
+            *hab_grooves,
+            "    </g>",
+            '    <g class="tang-reveal">',
+            f'      <line x1="{axis_0[0]}" y1="{axis_0[1]}" x2="{axis_1[0]}" y2="{axis_1[1]}" '
+            f'stroke="{palette.line_secondary}" stroke-width="0.65" stroke-dasharray="3 3" />',
+            f'      <polygon points="{tang_poly}" fill="{palette.bg_canvas}" '
+            f'stroke="{palette.line_primary}" stroke-width="1.0" stroke-linejoin="round" />',
+            *tang_marks,
+            f'      <circle cx="{hole_c[0]}" cy="{hole_c[1]}" r="2.0" fill="{palette.bg_canvas}" '
+            f'stroke="{palette.line_primary}" stroke-width="0.75" />',
+            f'      <line x1="{pin_axis_0[0]}" y1="{pin_axis_0[1]}" '
+            f'x2="{pin_axis_1[0]}" y2="{pin_axis_1[1]}" '
+            f'stroke="{palette.line_secondary}" stroke-width="0.55" stroke-dasharray="2 2.5" />',
+            '      <g class="mekugi-drop">',
+            f'        <polygon points="{pin_poly}" fill="{palette.bg_canvas}" '
+            f'stroke="{palette.line_secondary}" stroke-width="0.85" />',
+            "      </g>",
+            "    </g>",
+            '    <g class="shirasaya-sheath">',
+            f'      <polygon points="{cane_poly}" fill="{palette.bg_canvas}" '
+            f'fill-opacity="0.98" stroke="{palette.line_primary}" stroke-width="1.25" '
+            f'stroke-linejoin="round" />',
+            f'      <line x1="{bore_top_0[0]}" y1="{bore_top_0[1]}" '
             f'x2="{bore_top_1[0]}" y2="{bore_top_1[1]}" '
             f'stroke="{palette.line_secondary}" stroke-width="0.65" stroke-dasharray="5 3" />',
-            f'    <line x1="{bore_bot_0[0]}" y1="{bore_bot_0[1]}" '
+            f'      <line x1="{bore_bot_0[0]}" y1="{bore_bot_0[1]}" '
             f'x2="{bore_bot_1[0]}" y2="{bore_bot_1[1]}" '
             f'stroke="{palette.line_secondary}" stroke-width="0.65" stroke-dasharray="5 3" />',
             *ferrule_ticks,
             *cutaway_ticks,
             *rings,
-            f'    <circle cx="{pommel_ring[0]}" cy="{pommel_ring[1]}" r="2.6" '
+            f'      <circle cx="{pommel_ring[0]}" cy="{pommel_ring[1]}" r="2.6" '
             f'fill="none" stroke="{palette.line_secondary}" stroke-width="0.8" />',
+            "    </g>",
             '    <g aria-hidden="true">',
             f'      <line x1="{dim_ext_l0[0]}" y1="{dim_ext_l0[1]}" '
             f'x2="{dim_ext_l1[0]}" y2="{dim_ext_l1[1]}" '
@@ -652,33 +680,59 @@ def _render_benihime_shikomizue(palette: ThemePalette) -> str:
     )
 
 
-def _render_vermilion_trace(
-    palette: ThemePalette,
-    sensu_outer_arc_d: str,
-    kasa_brim_contour_d: str,
-) -> str:
-    trace_d = "M 366 212 Q 486 168 726 98"
-    ix, iy = 486.0, 168.0
+def _render_vertex_lock(vx: float, vy: float, palette: ThemePalette) -> str:
     return "\n".join(
         [
-            '  <g aria-label="Benihime Vermilion Signal Trace">',
-            f'    <path class="benihime-trace" d="{trace_d}" fill="none" '
-            f'stroke="{palette.signal_vermilion_soft}" stroke-width="3.2" '
-            f'stroke-opacity="0.28" stroke-linecap="round" stroke-dasharray="400" />',
-            f'    <path class="benihime-trace" d="{trace_d}" fill="none" '
-            f'stroke="{palette.signal_vermilion}" stroke-width="1.8" '
-            f'stroke-linecap="round" stroke-dasharray="400" />',
+            '    <g class="vertex-lock">',
+            f'      <rect x="{vx - 3.2:.1f}" y="{vy - 3.2:.1f}" width="6.4" height="6.4" '
+            f'fill="{palette.bg_canvas}" fill-opacity="0.75" '
+            f'stroke="{palette.signal_vermilion}" stroke-width="1.05" />',
+            f'      <circle cx="{vx:.1f}" cy="{vy:.1f}" r="1.35" '
+            f'fill="{palette.signal_vermilion}" />',
+            "    </g>",
+        ]
+    )
+
+
+def _render_vermilion_trace(palette: ThemePalette) -> str:
+    trace_d = "M 676 115 Q 486 168 366 212"
+    ix, iy = _TRI_CONVERGENCE
+    tri_loop_d = (
+        f"M {_TRI_KASA[0]:.1f} {_TRI_KASA[1]:.1f} "
+        f"L {_TRI_CONVERGENCE[0]:.1f} {_TRI_CONVERGENCE[1]:.1f} "
+        f"L {_TRI_SENSU[0]:.1f} {_TRI_SENSU[1]:.1f} Z"
+    )
+    tri_collar_d = (
+        f"M {_TRI_CONVERGENCE[0]:.1f} {_TRI_CONVERGENCE[1]:.1f} "
+        f"L {_TRI_COLLAR[0]:.1f} {_TRI_COLLAR[1]:.1f}"
+    )
+    vertex_locks = [
+        _render_vertex_lock(_TRI_KASA[0], _TRI_KASA[1], palette),
+        _render_vertex_lock(_TRI_SENSU[0], _TRI_SENSU[1], palette),
+        _render_vertex_lock(_TRI_COLLAR[0], _TRI_COLLAR[1], palette),
+    ]
+    return "\n".join(
+        [
+            '  <g aria-label="Benihime Vermilion Signal and Triangulation">',
+            f'    <path class="triangulation-beam" d="{tri_loop_d}" pathLength="100" '
+            f'fill="none" stroke="{palette.signal_vermilion}" stroke-width="1.05" '
+            f'stroke-linejoin="miter" stroke-dasharray="100" />',
+            f'    <path class="triangulation-beam" d="{tri_collar_d}" pathLength="100" '
+            f'fill="none" stroke="{palette.signal_vermilion}" stroke-width="0.95" '
+            f'stroke-dasharray="100" />',
+            f'    <path class="triangulation-packet" d="{tri_loop_d}" fill="none" '
+            f'stroke="{palette.signal_vermilion}" stroke-width="1.75" '
+            f'stroke-linecap="round" stroke-dasharray="20 456" />',
+            *vertex_locks,
+            f'    <path class="benihime-edge-soft" d="{trace_d}" fill="none" '
+            f'stroke="{palette.signal_vermilion_soft}" stroke-width="3.6" '
+            f'stroke-linecap="round" stroke-dasharray="340" />',
+            f'    <path class="benihime-edge-glow" d="{trace_d}" fill="none" '
+            f'stroke="{palette.signal_vermilion}" stroke-width="1.85" '
+            f'stroke-linecap="round" stroke-dasharray="340" />',
             f'    <path class="signal-packet-a" d="{trace_d}" fill="none" '
             f'stroke="{palette.signal_vermilion}" stroke-width="2.2" '
-            f'stroke-linecap="round" stroke-dasharray="22 378" />',
-            f'    <path class="signal-packet-b" d="{sensu_outer_arc_d}" fill="none" '
-            f'stroke="{palette.signal_vermilion}" stroke-width="1.7" '
-            f'stroke-linecap="round" stroke-dasharray="16 224" />',
-            f'    <g transform="rotate({_KASA_TILT_DEG:.1f} {_KASA_CX:.1f} {_KASA_CY:.1f})">',
-            f'      <path class="signal-packet-c" d="{kasa_brim_contour_d}" fill="none" '
-            f'stroke="{palette.signal_sage}" stroke-width="1.6" '
-            f'stroke-linecap="round" stroke-dasharray="18 282" />',
-            "    </g>",
+            f'stroke-linecap="round" stroke-dasharray="22 318" />',
             '    <g class="datum-pulse">',
             f'      <circle cx="{ix:.1f}" cy="{iy:.1f}" r="18.5" fill="none" '
             f'stroke="{palette.signal_vermilion}" stroke-width="0.85" '
@@ -690,17 +744,19 @@ def _render_vermilion_trace(
             f'stroke="{palette.signal_vermilion}" stroke-width="0.85" stroke-opacity="0.68" />',
             "    </g>",
             '    <g class="impact-reticle">',
-            f'      <circle cx="{ix:.1f}" cy="{iy:.1f}" r="11.0" fill="none" '
-            f'stroke="{palette.signal_vermilion}" stroke-width="0.95" />',
-            f'      <path d="M {ix - 17:.1f} {iy:.1f} L {ix - 6:.1f} {iy:.1f} '
-            f'M {ix + 6:.1f} {iy:.1f} L {ix + 17:.1f} {iy:.1f} '
-            f'M {ix:.1f} {iy - 17:.1f} L {ix:.1f} {iy - 6:.1f} '
-            f'M {ix:.1f} {iy + 6:.1f} L {ix:.1f} {iy + 17:.1f}" '
-            f'stroke="{palette.signal_vermilion}" stroke-width="0.95" />',
+            f'      <circle cx="{ix:.1f}" cy="{iy:.1f}" r="11.5" fill="none" '
+            f'stroke="{palette.signal_vermilion}" stroke-width="1.05" />',
+            f'      <rect x="{ix - 5.2:.1f}" y="{iy - 5.2:.1f}" width="10.4" height="10.4" '
+            f'fill="none" stroke="{palette.signal_vermilion}" stroke-width="0.85" />',
+            f'      <path d="M {ix - 18:.1f} {iy:.1f} L {ix - 6.5:.1f} {iy:.1f} '
+            f'M {ix + 6.5:.1f} {iy:.1f} L {ix + 18:.1f} {iy:.1f} '
+            f'M {ix:.1f} {iy - 18:.1f} L {ix:.1f} {iy - 6.5:.1f} '
+            f'M {ix:.1f} {iy + 6.5:.1f} L {ix:.1f} {iy + 18:.1f}" '
+            f'stroke="{palette.signal_vermilion}" stroke-width="1.0" />',
             "    </g>",
             f'    <circle cx="{ix:.1f}" cy="{iy:.1f}" r="3.4" fill="{palette.bg_canvas}" '
             f'stroke="{palette.signal_vermilion}" stroke-width="1.1" />',
-            f'    <circle cx="{ix:.1f}" cy="{iy:.1f}" r="1.2" '
+            f'    <circle cx="{ix:.1f}" cy="{iy:.1f}" r="1.3" '
             f'fill="{palette.signal_vermilion}" />',
             "  </g>",
         ]
@@ -821,8 +877,8 @@ def _render_editorial_footer(profile: ProfileData, palette: ThemePalette) -> str
 def render_hero(profile: ProfileData, theme: ThemeName) -> str:
     spec = CANVAS_SPECS["hero"]
     palette = get_palette(theme)
-    kasa_svg, kasa_brim_contour_d = _render_kasa_schematic(palette)
-    sensu_svg, sensu_outer_arc_d = _render_sensu_schematic(palette)
+    kasa_svg, _ = _render_kasa_schematic(palette)
+    sensu_svg, _ = _render_sensu_schematic(palette)
 
     defs_body = "\n".join(
         [
@@ -834,41 +890,96 @@ def render_hero(profile: ProfileData, theme: ThemeName) -> str:
             f'      <line x1="0" y1="0" x2="0" y2="4.5" '
             f'stroke="{palette.hatch_dark}" stroke-width="0.65" opacity="0.55" />',
             "    </pattern>",
-            '    <linearGradient id="hero-scan-wash" x1="0%" y1="0%" x2="100%" y2="0%">',
-            f'      <stop offset="0%" stop-color="{palette.signal_vermilion}" stop-opacity="0" />',
-            f'      <stop offset="72%" stop-color="{palette.signal_vermilion}" stop-opacity="0.06" />',
-            f'      <stop offset="100%" stop-color="{palette.signal_vermilion}" stop-opacity="0.18" />',
-            "    </linearGradient>",
         ]
     )
 
     style_css = f"""
-      @keyframes benihime-strike {{
-        0% {{ stroke-dashoffset: 400; opacity: 0; }}
-        10% {{ opacity: 1; }}
-        58% {{ stroke-dashoffset: 0; opacity: 1; }}
-        64% {{ stroke-dashoffset: 0; opacity: 1; }}
-        100% {{ stroke-dashoffset: 0; opacity: 0.92; }}
+      @keyframes kasaLand {{
+        0% {{ opacity: 0; transform: translate(-48px, -28px) rotate(-26deg) scale(0.88); }}
+        62% {{ opacity: 1; transform: translate(3px, 4px) rotate(3.2deg) scale(1.01); }}
+        80% {{ opacity: 1; transform: translate(-1.5px, -1.5px) rotate(-1.2deg) scale(0.995); }}
+        100% {{ opacity: 1; transform: translate(0px, 0px) rotate(0deg) scale(1); }}
       }}
-      @keyframes impact-snap {{
-        0%, 62% {{ opacity: 0; transform: scale(0.72); }}
-        65% {{ opacity: 0.95; transform: scale(1.08); }}
-        69% {{ opacity: 0.92; transform: scale(1.08); }}
-        100% {{ opacity: 0.36; transform: scale(1); }}
+      @keyframes kasaHover {{
+        0%, 14% {{ transform: translateY(0px) rotate(0deg); }}
+        28%, 35% {{ transform: translateY(-2px) rotate(-1.1deg); }}
+        54% {{ transform: translateY(-1px) rotate(1.1deg); }}
+        74% {{ transform: translateY(1.4px) rotate(-0.5deg); }}
+        86%, 100% {{ transform: translateY(0px) rotate(0deg); }}
+      }}
+      @keyframes shirasayaCycle {{
+        0%, 10% {{ transform: translate(-58px, 17.3px); }}
+        28%, 35% {{ transform: translate(0px, 0px); }}
+        64% {{ transform: translate(0px, 0px); }}
+        84% {{ transform: translate(-58px, 17.3px); }}
+        86% {{ transform: translate(-60px, 17.9px); }}
+        90%, 100% {{ transform: translate(-58px, 17.3px); }}
+      }}
+      @keyframes bladeRecoil {{
+        0%, 10% {{ transform: translate(0px, 0px); }}
+        28%, 35% {{ transform: translate(-8px, 2.4px); }}
+        42%, 64% {{ transform: translate(-3px, 0.9px); }}
+        84% {{ transform: translate(0px, 0px); }}
+        86% {{ transform: translate(1.5px, -0.45px); }}
+        90%, 100% {{ transform: translate(0px, 0px); }}
+      }}
+      @keyframes tangReveal {{
+        0%, 13% {{ opacity: 0; }}
+        24%, 66% {{ opacity: 1; }}
+        79%, 100% {{ opacity: 0; }}
+      }}
+      @keyframes mekugiDrop {{
+        0%, 14% {{ transform: translate(-6.3px, -21px); }}
+        28%, 35% {{ transform: translate(0px, 0px); }}
+        64% {{ transform: translate(0px, 0px); }}
+        78%, 100% {{ transform: translate(-6.3px, -21px); }}
+      }}
+      @keyframes sensuCycle {{
+        0%, 12% {{ opacity: 0.45; transform: scale(0.84) rotate(-10deg); }}
+        28%, 35% {{ opacity: 1; transform: scale(1.02) rotate(1.5deg); }}
+        42%, 64% {{ opacity: 1; transform: scale(1) rotate(0deg); }}
+        82%, 100% {{ opacity: 0.45; transform: scale(0.84) rotate(-10deg); }}
+      }}
+      @keyframes benihimeEdge {{
+        0%, 10% {{ stroke-dashoffset: 285; opacity: 0.25; }}
+        28%, 35% {{ stroke-dashoffset: 0; opacity: 1; }}
+        40% {{ stroke-dashoffset: 0; opacity: 1; }}
+        64% {{ stroke-dashoffset: 0; opacity: 0.88; }}
+        82%, 100% {{ stroke-dashoffset: 285; opacity: 0.25; }}
+      }}
+      @keyframes benihimeSoft {{
+        0%, 12% {{ stroke-dashoffset: 285; opacity: 0.08; }}
+        28%, 34% {{ stroke-dashoffset: 0; opacity: 0.34; }}
+        36%, 40% {{ stroke-dashoffset: 0; opacity: 0.62; }}
+        64% {{ stroke-dashoffset: 0; opacity: 0.28; }}
+        82%, 100% {{ stroke-dashoffset: 285; opacity: 0.08; }}
+      }}
+      @keyframes impactSnap {{
+        0%, 33% {{ opacity: 0; transform: scale(0.68) rotate(0deg); }}
+        35% {{ opacity: 1; transform: scale(1.18) rotate(10deg); }}
+        39% {{ opacity: 0.94; transform: scale(1.1) rotate(10deg); }}
+        45%, 64% {{ opacity: 0.38; transform: scale(1) rotate(0deg); }}
+        74%, 100% {{ opacity: 0; transform: scale(0.72) rotate(0deg); }}
+      }}
+      @keyframes triangulationLock {{
+        0%, 34% {{ stroke-dashoffset: 100; opacity: 0; }}
+        36%, 42% {{ stroke-dashoffset: 0; opacity: 0.92; }}
+        64% {{ stroke-dashoffset: 0; opacity: 0.46; }}
+        76%, 100% {{ stroke-dashoffset: 100; opacity: 0; }}
+      }}
+      @keyframes vertexLock {{
+        0%, 33% {{ opacity: 0.16; transform: scale(0.76); }}
+        35%, 42% {{ opacity: 1; transform: scale(1.22); }}
+        48%, 64% {{ opacity: 0.72; transform: scale(1); }}
+        76%, 100% {{ opacity: 0.16; transform: scale(0.76); }}
       }}
       @keyframes kido-orbit {{
         0% {{ transform: rotate(0deg); }}
         100% {{ transform: rotate(360deg); }}
       }}
-      @keyframes telemetry-sweep {{
-        0% {{ transform: translateX(-52px); opacity: 0; }}
-        8% {{ opacity: 1; }}
-        88% {{ opacity: 1; }}
-        100% {{ transform: translateX(748px); opacity: 0; }}
-      }}
       @keyframes packet-flow-a {{
-        0% {{ stroke-dashoffset: 400; }}
-        100% {{ stroke-dashoffset: 0; }}
+        0% {{ stroke-dashoffset: 0; }}
+        100% {{ stroke-dashoffset: -340; }}
       }}
       @keyframes packet-flow-b {{
         0% {{ stroke-dashoffset: 240; }}
@@ -877,6 +988,10 @@ def render_hero(profile: ProfileData, theme: ThemeName) -> str:
       @keyframes packet-flow-c {{
         0% {{ stroke-dashoffset: 300; }}
         100% {{ stroke-dashoffset: 0; }}
+      }}
+      @keyframes packet-flow-tri {{
+        0% {{ stroke-dashoffset: 0; }}
+        100% {{ stroke-dashoffset: -476; }}
       }}
       @keyframes datum-pulse {{
         0%, 100% {{ opacity: 0.25; transform: scale(0.92); }}
@@ -887,28 +1002,70 @@ def render_hero(profile: ProfileData, theme: ThemeName) -> str:
         0%, 100% {{ opacity: 0.42; }}
         50% {{ opacity: 1; }}
       }}
-      .benihime-trace {{
-        stroke-dashoffset: 400;
-        animation: benihime-strike {MOTION["slash_duration"]} {EASE_OUT} 1 forwards;
+      .kasa-land {{
+        transform-box: fill-box;
+        transform-origin: 50% 60%;
+        animation: kasaLand 1.4s {EASE_OUT} 1 forwards;
+      }}
+      .kasa-hover {{
+        transform-box: fill-box;
+        transform-origin: 50% 60%;
+        animation: kasaHover {MOTION["scan_duration"]} {EASE_IN_OUT} infinite;
+      }}
+      .shirasaya-sheath {{
+        transform-box: fill-box;
+        transform-origin: center center;
+        animation: shirasayaCycle {MOTION["scan_duration"]} {EASE_IN_OUT} infinite;
+      }}
+      .blade-recoil {{
+        transform-box: fill-box;
+        transform-origin: center center;
+        animation: bladeRecoil {MOTION["scan_duration"]} {EASE_IN_OUT} infinite;
+      }}
+      .tang-reveal {{
+        animation: tangReveal {MOTION["scan_duration"]} {EASE_IN_OUT} infinite;
+      }}
+      .mekugi-drop {{
+        transform-box: fill-box;
+        transform-origin: center center;
+        animation: mekugiDrop {MOTION["scan_duration"]} {EASE_IN_OUT} infinite;
+      }}
+      .sensu-fan {{
+        transform-box: fill-box;
+        transform-origin: 40.6% 92.4%;
+        animation: sensuCycle {MOTION["scan_duration"]} {EASE_IN_OUT} infinite;
+      }}
+      .benihime-edge-glow {{
+        stroke-dashoffset: 285;
+        animation: benihimeEdge {MOTION["scan_duration"]} {EASE_IN_OUT} infinite;
+      }}
+      .benihime-edge-soft {{
+        stroke-dashoffset: 285;
+        animation: benihimeSoft {MOTION["scan_duration"]} {EASE_IN_OUT} infinite;
       }}
       .impact-reticle {{
         transform-box: fill-box;
         transform-origin: center center;
         opacity: 0;
-        animation: impact-snap {MOTION["impact_duration"]} {EASE_OUT} 1 forwards;
+        animation: impactSnap {MOTION["scan_duration"]} {EASE_OUT} infinite;
+      }}
+      .triangulation-beam {{
+        stroke-dashoffset: 100;
+        opacity: 0;
+        animation: triangulationLock {MOTION["scan_duration"]} {EASE_OUT} infinite;
+      }}
+      .vertex-lock {{
+        transform-box: fill-box;
+        transform-origin: center center;
+        animation: vertexLock {MOTION["scan_duration"]} {EASE_OUT} infinite;
       }}
       .kido-orbit-ring {{
         transform-box: fill-box;
         transform-origin: center center;
         animation: kido-orbit {MOTION["orbit_duration"]} linear infinite;
       }}
-      .telemetry-scan {{
-        transform-box: fill-box;
-        transform-origin: center center;
-        animation: telemetry-sweep {MOTION["scan_duration"]} {EASE_IN_OUT} infinite;
-      }}
       .signal-packet-a {{
-        stroke-dashoffset: 400;
+        stroke-dashoffset: 0;
         animation: packet-flow-a {MOTION["trace_fast"]} linear infinite;
       }}
       .signal-packet-b {{
@@ -918,6 +1075,10 @@ def render_hero(profile: ProfileData, theme: ThemeName) -> str:
       .signal-packet-c {{
         stroke-dashoffset: 300;
         animation: packet-flow-c {MOTION["trace_slow"]} linear -3.5s infinite;
+      }}
+      .triangulation-packet {{
+        stroke-dashoffset: 0;
+        animation: packet-flow-tri {MOTION["trace_fast"]} linear infinite;
       }}
       .datum-pulse {{
         transform-box: fill-box;
@@ -930,25 +1091,41 @@ def render_hero(profile: ProfileData, theme: ThemeName) -> str:
     """.strip()
 
     reduced_motion_rules = """
-        .benihime-trace {
-          opacity: 1 !important;
-          stroke-dashoffset: 0 !important;
-        }
-        .impact-reticle,
+        .kasa-land,
+        .kasa-hover,
+        .shirasaya-sheath,
+        .blade-recoil,
+        .tang-reveal,
+        .mekugi-drop,
+        .sensu-fan,
         .kido-orbit-ring,
         .datum-pulse {
           opacity: 1 !important;
           transform: none !important;
         }
-        .telemetry-scan {
-          opacity: 0 !important;
-          transform: none !important;
-        }
+        .benihime-edge-glow,
         .signal-packet-a,
         .signal-packet-b,
-        .signal-packet-c {
+        .signal-packet-c,
+        .triangulation-packet {
           opacity: 1 !important;
           stroke-dashoffset: 0 !important;
+        }
+        .benihime-edge-soft {
+          opacity: 0.28 !important;
+          stroke-dashoffset: 0 !important;
+        }
+        .triangulation-beam {
+          opacity: 0.45 !important;
+          stroke-dashoffset: 0 !important;
+        }
+        .vertex-lock {
+          opacity: 0.72 !important;
+          transform: none !important;
+        }
+        .impact-reticle {
+          opacity: 0 !important;
+          transform: none !important;
         }
         .live-dot {
           opacity: 1 !important;
@@ -964,7 +1141,7 @@ def render_hero(profile: ProfileData, theme: ThemeName) -> str:
             kasa_svg,
             sensu_svg,
             _render_benihime_shikomizue(palette),
-            _render_vermilion_trace(palette, sensu_outer_arc_d, kasa_brim_contour_d),
+            _render_vermilion_trace(palette),
             _render_callouts(palette),
             _render_editorial_footer(profile, palette),
         ]
