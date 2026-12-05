@@ -290,7 +290,7 @@
     <rect x="295.8" y="236.2" width="6.5" height="6.5" fill="#1A1916" />
     <text x="309.0" y="244" class="t-mono" font-size="13" font-weight="700" fill="#1A1916">Agentic AI</text>
     <text x="546.0" y="244" text-anchor="end" class="t-mono tel-num" font-size="20" font-weight="700" fill="#1A1916">67</text>
-    <text x="294.0" y="262" class="t-mono" font-size="10.5" fill="#736E63">public commits · 51 in 12m</text>
+    <text x="294.0" y="262" class="t-mono" font-size="10.5" fill="#736E63">public commits · 54 in 12m</text>
   </g>
   <g aria-label="ConvNet ML schematic plate">
     <rect x="564.0" y="24" width="252.0" height="196" rx="0" fill="#ECE8DC" stroke="#D5D0C2" stroke-width="0.85" />
