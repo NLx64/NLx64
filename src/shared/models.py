@@ -3,6 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 
+from src.shared.paths import DEFAULT_SECTION_ORDER
+
 
 class ThemeName(StrEnum):
     DARK = "dark"
@@ -29,7 +31,11 @@ class ShowcaseItem:
     meta: str
     summary: str
     url: str
-    accent: str  # "emerald" | "amber" | "benihime"
+    accent: str  # "emerald" | "amber" | "benihime" | "sage" | "slate" | "vermilion" | "ink_primary"
+    id: str = ""
+    nav_label: str = ""
+    glyph: str = "circle"
+    github_repo: str = ""
 
 
 @dataclass(frozen=True)
@@ -92,3 +98,4 @@ class ProfileData:
     domain_weights: tuple[DomainWeight, ...]
     primary_actions: tuple[ActionLink, ...]
     connect_actions: tuple[ActionLink, ...]
+    section_order: tuple[str, ...] = DEFAULT_SECTION_ORDER

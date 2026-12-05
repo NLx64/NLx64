@@ -1,0 +1,61 @@
+{
+  "section_order": [
+    "hero",
+    "nav:primary",
+    "telemetry",
+    "index",
+    "nav:work",
+    "nav:connect",
+    "footer"
+  ],
+  "showcase": [
+    {
+      "accent": "emerald",
+      "github_repo": "NLx64/CrowdStrike-Knowledge-Base",
+      "glyph": "triangle",
+      "id": "crowdstrike-kb",
+      "meta": "NG-SIEM",
+      "nav_label": "CROWDSTRIKE-KB",
+      "summary": "Production Falcon LogScale CQL detections (T1133, T1078, T1547.001) & lookups.",
+      "tag": "OPEN REPO · CQL",
+      "title": "CrowdStrike-Knowledge-Base",
+      "url": "https://github.com/NLx64/CrowdStrike-Knowledge-Base"
+    },
+    {
+      "accent": "amber",
+      "github_repo": "NLx64/CyberSec-Skills",
+      "glyph": "square",
+      "id": "cybersec-skills",
+      "meta": "agentskills.io",
+      "nav_label": "CYBERSEC-SKILLS",
+      "summary": "Defensive AI agent skills for Claude Code, Codex & Copilot — starting with PDF triage.",
+      "tag": "AGENT SKILLS · DEFENSIVE",
+      "title": "CyberSec-Skills",
+      "url": "https://github.com/NLx64/CyberSec-Skills"
+    },
+    {
+      "accent": "benihime",
+      "github_repo": "",
+      "glyph": "circle",
+      "id": "agent-skills-post",
+      "meta": "nlx64.github.io",
+      "nav_label": "AGENT SKILLS",
+      "summary": "SOC automation patterns, open skill standards, prompt-injection & supply-chain controls.",
+      "tag": "RESEARCH · 18M READ",
+      "title": "Agent Skills for Defense",
+      "url": "https://nlx64.github.io/blog/agent-skills-defensive-automation/"
+    },
+    {
+      "accent": "slate",
+      "github_repo": "",
+      "glyph": "circle",
+      "id": "soc-anomaly-ml",
+      "meta": "2022–2026",
+      "nav_label": "SOC ANOMALY ML",
+      "summary": "Transformers, interaction graphs, encrypted traffic, drift & adversarial pressure in SOCs.",
+      "tag": "RESEARCH · 19M READ",
+      "title": "ML for SOC Anomaly Detection",
+      "url": "https://nlx64.github.io/blog/ai-ml-cybersecurity-threat-anomaly-detection-2022-2026/"
+    }
+  ]
+}

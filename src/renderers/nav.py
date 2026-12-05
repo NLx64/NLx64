@@ -9,10 +9,11 @@ from src.design.svg_primitives import (
     glyph_square,
     glyph_triangle,
     svg_document,
+    truncate_text,
 )
 from src.design.tokens import ThemePalette, get_palette
 from src.shared.models import ProfileData, ThemeName
-from src.shared.paths import NAV_TILE_IDS
+from src.shared.paths import NAV_GROUPS, NAV_TILE_IDS
 
 
 @dataclass(frozen=True)
@@ -28,14 +29,6 @@ NAV_TILE_SPECS: dict[str, NavTileSpec] = {
     "nav-blog": NavTileSpec("nav-blog", "READ BLOG", "square", "ink_primary"),
     "nav-kb": NavTileSpec("nav-kb", "CROWDSTRIKE KB", "circle", "sage"),
     "nav-skills": NavTileSpec("nav-skills", "CYBERSEC-SKILLS", "circle", "slate"),
-    "nav-work-kb": NavTileSpec("nav-work-kb", "01 CROWDSTRIKE-KB", "triangle", "sage"),
-    "nav-work-skills": NavTileSpec(
-        "nav-work-skills", "02 CYBERSEC-SKILLS", "square", "ink_primary"
-    ),
-    "nav-work-agent": NavTileSpec(
-        "nav-work-agent", "03 AGENT SKILLS", "circle", "vermilion"
-    ),
-    "nav-work-ml": NavTileSpec("nav-work-ml", "04 SOC ANOMALY ML", "circle", "slate"),
     "nav-about": NavTileSpec("nav-about", "ABOUT & CERTS", "triangle", "vermilion"),
     "nav-projects": NavTileSpec(
         "nav-projects", "PROJECTS & LABS", "square", "ink_primary"
@@ -46,13 +39,30 @@ NAV_TILE_SPECS: dict[str, NavTileSpec] = {
 
 
 def _resolve_tile_color(palette: ThemePalette, accent: str) -> str:
-    if accent == "vermilion":
+    if accent in ("vermilion", "benihime"):
         return palette.signal_vermilion
-    if accent == "ink_primary":
+    if accent in ("ink_primary", "amber"):
         return palette.ink_primary
-    if accent == "sage":
+    if accent in ("sage", "emerald", "jade"):
         return palette.signal_sage
     return palette.signal_slate
+
+
+def _build_work_tile_specs(profile: ProfileData) -> dict[str, NavTileSpec]:
+    work_ids = NAV_GROUPS["work"]
+    specs: dict[str, NavTileSpec] = {}
+    for idx, (tile_id, item) in enumerate(
+        zip(work_ids, profile.showcase[: len(work_ids)])
+    ):
+        raw_name = (item.nav_label or item.title).strip().upper()
+        label = f"0{idx + 1} {truncate_text(raw_name, 16)}"
+        specs[tile_id] = NavTileSpec(
+            tile_id=tile_id,
+            label=label,
+            glyph=item.glyph or "circle",
+            accent=item.accent or "slate",
+        )
+    return specs
 
 
 def _render_glyph(kind: str, cx: float, cy: float, size: float, color: str) -> str:
@@ -101,8 +111,9 @@ def render_nav_tile(tile: NavTileSpec, theme: ThemeName, login: str = "NLx64") -
 def render_nav_tiles(profile: ProfileData) -> dict[str, str]:
     outputs: dict[str, str] = {}
     login = profile.identity.login
+    tile_specs = {**NAV_TILE_SPECS, **_build_work_tile_specs(profile)}
     for tile_id in NAV_TILE_IDS:
-        tile = NAV_TILE_SPECS[tile_id]
+        tile = tile_specs[tile_id]
         for theme in (ThemeName.DARK, ThemeName.LIGHT):
             outputs[f"{tile_id}-{theme.value}.svg"] = render_nav_tile(
                 tile, theme, login=login

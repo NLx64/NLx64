@@ -4,8 +4,15 @@ from html.parser import HTMLParser
 import re
 from urllib.parse import urlparse
 
+from src.data import load_layout_config
 from src.design.geometry import CANVAS_SPECS, NAV_TILE_SPEC
-from src.shared.paths import NAV_TILE_IDS, README_PATH, REPO_ROOT, SVG_MODULES
+from src.shared.paths import (
+    NAV_GROUPS,
+    NAV_TILE_IDS,
+    README_PATH,
+    REPO_ROOT,
+    SVG_MODULES,
+)
 
 BANNED_DOMAINS: tuple[str, ...] = (
     "vercel.app",
@@ -117,8 +124,14 @@ def run() -> list[str]:
         violations.append("README.md: no <picture> elements found")
 
     nav_tile_set = set(NAV_TILE_IDS)
+    tile_to_section: dict[str, str] = {
+        tile_id: f"nav:{group}"
+        for group, tile_ids in NAV_GROUPS.items()
+        for tile_id in tile_ids
+    }
     seen_modules: set[str] = set()
     seen_nav_tiles: set[str] = set()
+    rendered_section_sequence: list[str] = []
 
     for idx, block in enumerate(picture_blocks, start=1):
         parser = _PictureParser()
@@ -200,8 +213,12 @@ def run() -> list[str]:
 
         if asset_id and asset_id in SVG_MODULES:
             seen_modules.add(asset_id)
+            rendered_section_sequence.append(asset_id)
         if asset_id and asset_id in nav_tile_set:
             seen_nav_tiles.add(asset_id)
+            sec_token = tile_to_section[asset_id]
+            if not rendered_section_sequence or rendered_section_sequence[-1] != sec_token:
+                rendered_section_sequence.append(sec_token)
 
     for mod in SVG_MODULES:
         if mod not in seen_modules:
@@ -213,6 +230,17 @@ def run() -> list[str]:
         if tile_id not in seen_nav_tiles:
             violations.append(
                 f"README.md: missing required clickable nav tile <picture> '{tile_id}'"
+            )
+
+    try:
+        expected_order, _ = load_layout_config()
+    except (FileNotFoundError, ValueError) as exc:
+        violations.append(f"README.md: unable to load src/data/layout.json: {exc}")
+    else:
+        if rendered_section_sequence != list(expected_order):
+            violations.append(
+                f"README.md: rendered section order {rendered_section_sequence} "
+                f"does not match src/data/layout.json section_order {list(expected_order)}"
             )
 
     # Zero raw blue text links outside <details>

@@ -1,15 +1,34 @@
 from __future__ import annotations
 
+from dataclasses import replace
+import json
 import re
+from urllib.parse import urlparse
 import xml.etree.ElementTree as ET
 
-from src.data import build_profile
+from src.data import VALID_ACCENTS, VALID_GLYPHS, build_profile, load_layout_config
 from src.design.geometry import CANVAS_SPECS, NAV_TILE_SPEC, concentric_radius
 from src.renderers import render_all_svgs, render_readme
-from src.shared.models import DataState, TelemetryMetrics
-from src.shared.paths import ALL_SVG_IDS, SVG_MODULES
+from src.shared.models import DataState, ProfileData, TelemetryMetrics
+from src.shared.paths import (
+    ALL_SVG_IDS,
+    LAYOUT_PATH,
+    NAV_GROUPS,
+    SVG_MODULES,
+    VALID_SECTIONS,
+)
 
 BAD_TEXT_RE = re.compile(r"\b(?:NaN|None|undefined)\b")
+GITHUB_REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+ALT_SECTION_ORDER: tuple[str, ...] = (
+    "hero",
+    "nav:primary",
+    "index",
+    "nav:work",
+    "telemetry",
+    "nav:connect",
+    "footer",
+)
 
 
 def _local_name(tag: str) -> str:
@@ -160,11 +179,213 @@ def _check_geometry_invariants() -> list[str]:
     return violations
 
 
+def _is_valid_https_url(url: str) -> bool:
+    if not url or any(ch.isspace() for ch in url):
+        return False
+    parsed = urlparse(url)
+    return parsed.scheme == "https" and bool(parsed.netloc) and "." in parsed.netloc
+
+
+def _check_layout_invariants() -> list[str]:
+    violations: list[str] = []
+    if not LAYOUT_PATH.exists():
+        return ["layout.json: file src/data/layout.json does not exist"]
+
+    try:
+        raw = json.loads(LAYOUT_PATH.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        return [f"layout.json: invalid JSON: {exc}"]
+
+    if not isinstance(raw, dict):
+        return ["layout.json: root must be a JSON object"]
+
+    raw_order = raw.get("section_order")
+    if not isinstance(raw_order, list) or not all(isinstance(x, str) for x in raw_order):
+        violations.append("layout.json: 'section_order' must be a list of strings")
+    else:
+        if len(raw_order) != len(set(raw_order)):
+            violations.append(
+                f"layout.json: duplicate entries in 'section_order': {raw_order}"
+            )
+        expected_sections = set(SVG_MODULES) | {f"nav:{g}" for g in NAV_GROUPS}
+        if set(raw_order) != expected_sections or expected_sections != set(VALID_SECTIONS):
+            missing = sorted(expected_sections - set(raw_order))
+            extra = sorted(set(raw_order) - expected_sections)
+            violations.append(
+                f"layout.json: 'section_order' must contain all 4 SVG_MODULES + 3 nav groups "
+                f"(missing={missing}, extra={extra})"
+            )
+
+    raw_showcase = raw.get("showcase")
+    min_slots = len(NAV_GROUPS["work"])
+    if not isinstance(raw_showcase, list) or len(raw_showcase) < min_slots:
+        violations.append(
+            f"layout.json: 'showcase' must be a list with at least {min_slots} items"
+        )
+    else:
+        seen_ids: set[str] = set()
+        for idx, item in enumerate(raw_showcase):
+            ctx = f"layout.json: showcase[{idx}]"
+            if not isinstance(item, dict):
+                violations.append(f"{ctx} must be an object")
+                continue
+            item_id = item.get("id")
+            if not isinstance(item_id, str) or not item_id.strip():
+                violations.append(f"{ctx}.id must be a non-empty string")
+            else:
+                clean_id = item_id.strip()
+                if clean_id in seen_ids:
+                    violations.append(f"{ctx}.id '{clean_id}' is duplicated")
+                seen_ids.add(clean_id)
+
+            for field in ("tag", "title", "summary", "nav_label"):
+                val = item.get(field)
+                if not isinstance(val, str) or not val.strip():
+                    violations.append(f"{ctx}.{field} must be a non-empty string")
+
+            url = item.get("url")
+            if not isinstance(url, str) or not _is_valid_https_url(url.strip()):
+                violations.append(f"{ctx}.url '{url}' must be a valid https:// URL")
+            elif "buckethawk" in url.lower():
+                violations.append(f"{ctx}.url references banned BucketHawk URL")
+
+            glyph = item.get("glyph")
+            if not isinstance(glyph, str) or glyph not in VALID_GLYPHS:
+                violations.append(
+                    f"{ctx}.glyph '{glyph}' must be one of {sorted(VALID_GLYPHS)}"
+                )
+
+            accent = item.get("accent")
+            if not isinstance(accent, str) or accent not in VALID_ACCENTS:
+                violations.append(
+                    f"{ctx}.accent '{accent}' must be one of {sorted(VALID_ACCENTS)}"
+                )
+
+            repo = item.get("github_repo", "")
+            if not isinstance(repo, str) or (repo.strip() and not GITHUB_REPO_RE.match(repo.strip())):
+                violations.append(
+                    f"{ctx}.github_repo '{repo}' must be empty or 'owner/repo'"
+                )
+
+    if not violations:
+        try:
+            load_layout_config()
+        except Exception as exc:
+            violations.append(f"layout.json: load_layout_config raised {exc!r}")
+
+    return violations
+
+
+def _validate_rendered_bundle(
+    label: str,
+    svgs: dict[str, str],
+    readme: str,
+) -> list[str]:
+    violations: list[str] = []
+    if not readme.strip():
+        violations.append(f"{label}: render_readme returned empty text")
+
+    expected_filenames = {
+        f"{asset_id}-{theme}.svg"
+        for asset_id in ALL_SVG_IDS
+        for theme in ("dark", "light")
+    }
+    if set(svgs.keys()) != expected_filenames:
+        violations.append(
+            f"{label}: rendered SVG set {sorted(svgs.keys())} "
+            f"does not match expected {sorted(expected_filenames)}"
+        )
+
+    for filename, svg_text in svgs.items():
+        try:
+            root = ET.fromstring(svg_text)
+        except ET.ParseError as exc:
+            violations.append(f"{label}[{filename}]: invalid XML: {exc}")
+            continue
+
+        for elem in root.iter():
+            local = _local_name(elem.tag).lower()
+            if local != "style":
+                for chunk in (elem.text, elem.tail):
+                    if chunk and BAD_TEXT_RE.search(chunk):
+                        violations.append(
+                            f"{label}[{filename}]: invalid literal in text '{chunk.strip()}'"
+                        )
+            if local == "rect":
+                for dim in ("width", "height"):
+                    raw_val = elem.attrib.get(dim, "")
+                    if raw_val.strip().startswith("-"):
+                        violations.append(
+                            f"{label}[{filename}]: negative <rect {dim}='{raw_val}'>"
+                        )
+                    elif raw_val:
+                        try:
+                            if float(raw_val) < 0:
+                                violations.append(
+                                    f"{label}[{filename}]: negative <rect {dim}='{raw_val}'>"
+                                )
+                        except ValueError:
+                            pass
+    return violations
+
+
+def _check_reorder_invariants(sample_telemetry: TelemetryMetrics) -> list[str]:
+    violations: list[str] = []
+    try:
+        base_profile = build_profile(
+            sample_telemetry,
+            latest_releases={"NLx64/CrowdStrike-Knowledge-Base": "v1.2.3"},
+            section_order=ALT_SECTION_ORDER,
+        )
+    except Exception as exc:
+        return [f"reorder_invariant: build_profile raised {exc!r}"]
+
+    rotated_showcase = (*base_profile.showcase[2:], *base_profile.showcase[:2])
+    alt_profile: ProfileData = replace(base_profile, showcase=rotated_showcase)
+
+    try:
+        alt_svgs = render_all_svgs(alt_profile)
+        alt_readme = render_readme(alt_profile)
+    except Exception as exc:
+        return [f"reorder_invariant: render raised {exc!r}"]
+
+    violations.extend(_validate_rendered_bundle("reorder_invariant", alt_svgs, alt_readme))
+
+    hero_pos = alt_readme.find("./assets/hero-dark.svg")
+    index_pos = alt_readme.find("./assets/index-dark.svg")
+    work_pos = alt_readme.find("./assets/nav-work-01-dark.svg")
+    telemetry_pos = alt_readme.find("./assets/telemetry-dark.svg")
+    footer_pos = alt_readme.find("./assets/footer-dark.svg")
+    if not (0 <= hero_pos < index_pos < work_pos < telemetry_pos < footer_pos):
+        violations.append(
+            "reorder_invariant: reordered README did not render sections in "
+            f"ALT_SECTION_ORDER (positions: hero={hero_pos}, index={index_pos}, "
+            f"work={work_pos}, telemetry={telemetry_pos}, footer={footer_pos})"
+        )
+
+    expected_slot1 = f"01 {rotated_showcase[0].nav_label.upper()}"
+    for theme in ("dark", "light"):
+        work01_svg = alt_svgs.get(f"nav-work-01-{theme}.svg", "")
+        if expected_slot1 not in work01_svg:
+            violations.append(
+                f"reorder_invariant: nav-work-01-{theme}.svg missing promoted label '{expected_slot1}'"
+            )
+        index_svg = alt_svgs.get(f"index-{theme}.svg", "")
+        if "v1.2.3" not in index_svg:
+            violations.append(
+                f"reorder_invariant: index-{theme}.svg missing release enrichment tag 'v1.2.3'"
+            )
+
+    return violations
+
+
 def run() -> list[str]:
     violations: list[str] = []
     violations.extend(_check_geometry_invariants())
+    violations.extend(_check_layout_invariants())
 
-    for fixture_name, telemetry in _fixture_telemetry():
+    fixtures = _fixture_telemetry()
+    for fixture_name, telemetry in fixtures:
         try:
             profile = build_profile(telemetry)
         except Exception as exc:
@@ -184,49 +405,9 @@ def run() -> list[str]:
             violations.append(f"fixture[{fixture_name}]: render raised {exc!r}")
             continue
 
-        if not readme.strip():
-            violations.append(f"fixture[{fixture_name}]: render_readme returned empty text")
+        violations.extend(
+            _validate_rendered_bundle(f"fixture[{fixture_name}]", svgs, readme)
+        )
 
-        expected_filenames = {
-            f"{asset_id}-{theme}.svg"
-            for asset_id in ALL_SVG_IDS
-            for theme in ("dark", "light")
-        }
-        if set(svgs.keys()) != expected_filenames:
-            violations.append(
-                f"fixture[{fixture_name}]: rendered SVG set {sorted(svgs.keys())} "
-                f"does not match expected {sorted(expected_filenames)}"
-            )
-
-        for filename, svg_text in svgs.items():
-            try:
-                root = ET.fromstring(svg_text)
-            except ET.ParseError as exc:
-                violations.append(f"fixture[{fixture_name}][{filename}]: invalid XML: {exc}")
-                continue
-
-            for elem in root.iter():
-                local = _local_name(elem.tag).lower()
-                if local != "style":
-                    for chunk in (elem.text, elem.tail):
-                        if chunk and BAD_TEXT_RE.search(chunk):
-                            violations.append(
-                                f"fixture[{fixture_name}][{filename}]: invalid literal in text '{chunk.strip()}'"
-                            )
-                if local == "rect":
-                    for dim in ("width", "height"):
-                        raw_val = elem.attrib.get(dim, "")
-                        if raw_val.strip().startswith("-"):
-                            violations.append(
-                                f"fixture[{fixture_name}][{filename}]: negative <rect {dim}='{raw_val}'>"
-                            )
-                        elif raw_val:
-                            try:
-                                if float(raw_val) < 0:
-                                    violations.append(
-                                        f"fixture[{fixture_name}][{filename}]: negative <rect {dim}='{raw_val}'>"
-                                    )
-                            except ValueError:
-                                pass
-
+    violations.extend(_check_reorder_invariants(fixtures[0][1]))
     return violations

@@ -29,7 +29,7 @@ MOBILE_NAV_MIN_WIDTH = 150
 MOBILE_NAV_MAX_WIDTH = 180
 MOBILE_MAX_ASPECT_DELTA = 0.08
 MOBILE_MAX_PLATE_GAP_PX = 24.0
-MOBILE_MAX_HERO_TELEMETRY_GAP_PX = 100.0
+MOBILE_MAX_NAV_ROW_GAP_PX = 100.0
 EXPECTED_IMG_COUNT = len(SVG_MODULES) + len(NAV_TILE_IDS)
 
 CLS_INIT_SCRIPT = """
@@ -410,8 +410,9 @@ def _assert_mobile_layout(
             f"(scrollWidth={dom['scrollWidth']} > {max_viewport_width})"
         )
 
-    plate_by_mod: dict[str, dict[str, Any]] = {}
-    for idx, img in enumerate(dom["imgs"], start=1):
+    ordered_plates: list[tuple[int, str, dict[str, Any]]] = []
+    for dom_idx, img in enumerate(dom["imgs"]):
+        idx = dom_idx + 1
         cw = img["clientWidth"]
         ch = img["clientHeight"]
         rw = float(img.get("rectWidth") or cw)
@@ -422,7 +423,7 @@ def _assert_mobile_layout(
 
         for mod in SVG_MODULES:
             if src.startswith(f"./assets/{mod}-"):
-                plate_by_mod[mod] = img
+                ordered_plates.append((dom_idx, mod, img))
                 break
 
         if nw == PLATE_NATURAL_WIDTH:
@@ -458,39 +459,44 @@ def _assert_mobile_layout(
                     f"delta={ratio_delta:.3f} >= {MOBILE_MAX_ASPECT_DELTA})"
                 )
 
-    if "telemetry" in plate_by_mod and "index" in plate_by_mod:
-        tel_idx_gap = round(
-            float(plate_by_mod["index"]["rectTop"])
-            - float(plate_by_mod["telemetry"]["rectBottom"]),
-            2,
-        )
-        gaps["telemetry_to_index_px"] = tel_idx_gap
-        if tel_idx_gap < -1.0 or tel_idx_gap > MOBILE_MAX_PLATE_GAP_PX:
-            failures.append(
-                f"{flow_name}: mobile continuity gap between telemetry and index is "
-                f"{tel_idx_gap:.1f}px (expected <= {MOBILE_MAX_PLATE_GAP_PX:.0f}px)"
-            )
-    else:
+    ordered_plates.sort(key=lambda item: (float(item[2]["rectTop"]), item[0]))
+    if len(ordered_plates) != len(SVG_MODULES):
         failures.append(
-            f"{flow_name}: unable to locate telemetry and index plates for mobile continuity check"
+            f"{flow_name}: expected {len(SVG_MODULES)} full-width plates for mobile "
+            f"continuity check, found {len(ordered_plates)}"
         )
+    else:
+        for (idx_a, mod_a, plate_a), (idx_b, mod_b, plate_b) in zip(
+            ordered_plates, ordered_plates[1:]
+        ):
+            gap = round(
+                float(plate_b["rectTop"]) - float(plate_a["rectBottom"]),
+                2,
+            )
+            gaps[f"{mod_a}_to_{mod_b}_px"] = gap
 
-    if "hero" in plate_by_mod and "telemetry" in plate_by_mod:
-        hero_tel_gap = round(
-            float(plate_by_mod["telemetry"]["rectTop"])
-            - float(plate_by_mod["hero"]["rectBottom"]),
-            2,
-        )
-        gaps["hero_to_telemetry_px"] = hero_tel_gap
-        if hero_tel_gap < 0.0 or hero_tel_gap > MOBILE_MAX_HERO_TELEMETRY_GAP_PX:
-            failures.append(
-                f"{flow_name}: mobile vertical gap between hero and telemetry (with 2x2 nav strip) "
-                f"is {hero_tel_gap:.1f}px (expected <= {MOBILE_MAX_HERO_TELEMETRY_GAP_PX:.0f}px)"
+            intervening_nav_tiles = sum(
+                1
+                for img in dom["imgs"][idx_a + 1 : idx_b]
+                if img["naturalWidth"] == NAV_TILE_NATURAL_WIDTH
             )
-    else:
-        failures.append(
-            f"{flow_name}: unable to locate hero and telemetry plates for mobile continuity check"
-        )
+            nav_bars = (intervening_nav_tiles + 3) // 4
+
+            if nav_bars == 0:
+                if gap < -1.0 or gap > MOBILE_MAX_PLATE_GAP_PX:
+                    failures.append(
+                        f"{flow_name}: mobile continuity gap between adjacent plates "
+                        f"{mod_a} and {mod_b} is {gap:.1f}px "
+                        f"(expected <= {MOBILE_MAX_PLATE_GAP_PX:.0f}px)"
+                    )
+            else:
+                max_gap = nav_bars * MOBILE_MAX_NAV_ROW_GAP_PX
+                if gap < 0.0 or gap > max_gap:
+                    failures.append(
+                        f"{flow_name}: mobile vertical gap between {mod_a} and {mod_b} "
+                        f"(with {nav_bars} nav strip{'s' if nav_bars != 1 else ''}) "
+                        f"is {gap:.1f}px (expected <= {max_gap:.0f}px)"
+                    )
 
     return failures, gaps
 

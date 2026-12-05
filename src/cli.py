@@ -4,9 +4,9 @@ import argparse
 import sys
 
 from src.checks import run_all_checks
-from src.data import load_profile_data
+from src.data import load_layout_config, load_profile_data, save_layout_config
 from src.renderers import render_all_svgs, render_readme
-from src.shared.paths import ASSETS_DIR, README_PATH
+from src.shared.paths import ASSETS_DIR, README_PATH, VALID_SECTIONS
 
 
 def cmd_build(*, offline: bool = False) -> int:
@@ -65,6 +65,87 @@ def cmd_verify() -> int:
     return 0
 
 
+def _print_layout_summary(
+    section_order: tuple[str, ...],
+    showcase: list[dict[str, str]],
+) -> None:
+    print("[reorder] section_order:")
+    for idx, token in enumerate(section_order, start=1):
+        print(f"  {idx}. {token}")
+    print("[reorder] showcase:")
+    for idx, item in enumerate(showcase, start=1):
+        repo_suffix = f" ({item['github_repo']})" if item.get("github_repo") else ""
+        print(f"  {idx:02d}. {item['id']} — {item['title']}{repo_suffix}")
+
+
+def cmd_reorder(
+    *,
+    sections: str | None = None,
+    promote: str | None = None,
+    list_only: bool = False,
+    offline: bool = False,
+) -> int:
+    current_order, current_showcase = load_layout_config()
+
+    if not list_only and sections is None and promote is None:
+        print(
+            "[reorder] FAIL: provide --list, --sections <csv>, or --promote <showcase_id>",
+            file=sys.stderr,
+        )
+        return 1
+
+    new_order = list(current_order)
+    new_showcase = [dict(entry) for entry in current_showcase]
+    changed = False
+
+    if sections is not None:
+        parsed = [tok.strip() for tok in sections.split(",") if tok.strip()]
+        if len(parsed) != len(set(parsed)):
+            print(
+                f"[reorder] FAIL: duplicate tokens in --sections: {parsed}",
+                file=sys.stderr,
+            )
+            return 1
+        if set(parsed) != set(VALID_SECTIONS):
+            missing = sorted(set(VALID_SECTIONS) - set(parsed))
+            unknown = sorted(set(parsed) - set(VALID_SECTIONS))
+            print(
+                f"[reorder] FAIL: --sections must contain exact 7 tokens "
+                f"(missing={missing}, unknown={unknown})",
+                file=sys.stderr,
+            )
+            return 1
+        new_order = parsed
+        changed = True
+
+    if promote is not None:
+        target_id = promote.strip()
+        match_idx = next(
+            (i for i, item in enumerate(new_showcase) if item["id"] == target_id),
+            None,
+        )
+        if match_idx is None:
+            available = ", ".join(item["id"] for item in new_showcase)
+            print(
+                f"[reorder] FAIL: unknown showcase id '{target_id}' "
+                f"(available: {available})",
+                file=sys.stderr,
+            )
+            return 1
+        promoted = new_showcase.pop(match_idx)
+        new_showcase.insert(0, promoted)
+        changed = True
+
+    if changed:
+        save_layout_config(new_order, new_showcase)
+        print("[reorder] updated src/data/layout.json")
+        _print_layout_summary(tuple(new_order), new_showcase)
+        return cmd_build(offline=offline)
+
+    _print_layout_summary(current_order, current_showcase)
+    return 0
+
+
 def cmd_all(*, offline: bool = False) -> int:
     if cmd_build(offline=offline) != 0:
         return 1
@@ -98,6 +179,34 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Skip live GitHub API calls during build.",
     )
+
+    p_reorder = sub.add_parser(
+        "reorder",
+        help="List or reorder README sections and promoted showcase items in src/data/layout.json.",
+    )
+    p_reorder.add_argument(
+        "--sections",
+        type=str,
+        default=None,
+        help="Comma-separated list of all 7 section tokens (hero,nav:primary,telemetry,index,nav:work,nav:connect,footer).",
+    )
+    p_reorder.add_argument(
+        "--promote",
+        type=str,
+        default=None,
+        help="Showcase item ID to promote to slot 01.",
+    )
+    p_reorder.add_argument(
+        "--list",
+        action="store_true",
+        dest="list_only",
+        help="Print current section_order and showcase IDs.",
+    )
+    p_reorder.add_argument(
+        "--offline",
+        action="store_true",
+        help="Skip live GitHub API calls during rebuild after updating layout.json.",
+    )
     return parser
 
 
@@ -109,6 +218,13 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_check()
     if args.command == "verify":
         return cmd_verify()
+    if args.command == "reorder":
+        return cmd_reorder(
+            sections=args.sections,
+            promote=args.promote,
+            list_only=args.list_only,
+            offline=args.offline,
+        )
     if args.command == "all":
         return cmd_all(offline=args.offline)
     return 1

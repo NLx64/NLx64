@@ -3,7 +3,7 @@ from __future__ import annotations
 from src.design.geometry import CANVAS_SPECS, NAV_TILE_SPEC
 from src.design.svg_primitives import esc
 from src.shared.models import ActionLink, ProfileData, ShowcaseItem
-from src.shared.paths import NAV_GROUPS
+from src.shared.paths import DEFAULT_SECTION_ORDER, NAV_GROUPS
 
 
 def _plate_picture(module: str, alt: str) -> str:
@@ -62,39 +62,44 @@ def _work_strip(tile_ids: tuple[str, ...], items: tuple[ShowcaseItem, ...]) -> s
 def render_readme(profile: ProfileData) -> str:
     identity = profile.identity
 
-    hero = _plate_picture(
-        "hero",
-        f"{identity.display_name} ({identity.login}) — {identity.tagline}",
-    )
-    primary_strip = _action_strip(NAV_GROUPS["primary"], profile.primary_actions)
-    telemetry = _plate_picture(
-        "telemetry",
-        f"{identity.login} cartographic telemetry triptych and 12-month public cadence",
-    )
-    index = _plate_picture(
-        "index",
-        f"{identity.login} selected work, research publications, and technical scope",
-    )
-    work_strip = _work_strip(NAV_GROUPS["work"], profile.showcase)
-    connect_strip = _action_strip(NAV_GROUPS["connect"], profile.connect_actions)
-    footer = _plate_picture(
-        "footer",
-        f"{identity.login} architectural colophon footer",
-    )
+    sections: dict[str, str] = {
+        "hero": _plate_picture(
+            "hero",
+            f"{identity.display_name} ({identity.login}) — {identity.tagline}",
+        ),
+        "nav:primary": _action_strip(NAV_GROUPS["primary"], profile.primary_actions),
+        "telemetry": _plate_picture(
+            "telemetry",
+            f"{identity.login} cartographic telemetry triptych and 12-month public cadence",
+        ),
+        "index": _plate_picture(
+            "index",
+            f"{identity.login} selected work, research publications, and technical scope",
+        ),
+        "nav:work": _work_strip(NAV_GROUPS["work"], profile.showcase),
+        "nav:connect": _action_strip(NAV_GROUPS["connect"], profile.connect_actions),
+        "footer": _plate_picture(
+            "footer",
+            f"{identity.login} architectural colophon footer",
+        ),
+    }
 
-    visual_stack = "\n".join(
-        [
-            '<div align="center">',
-            f"{hero}<br>",
-            f"{primary_strip}<br>",
-            f"{telemetry}<br>",
-            f"{index}<br>",
-            f"{work_strip}<br>",
-            f"{connect_strip}<br>",
-            footer,
-            "</div>",
-        ]
-    )
+    order = profile.section_order or DEFAULT_SECTION_ORDER
+    unknown = [token for token in order if token not in sections]
+    if unknown:
+        raise ValueError(f"Unknown section_order tokens: {unknown}")
+    if len(order) != len(sections) or set(order) != set(sections):
+        raise ValueError(
+            f"section_order must contain each section exactly once: {sorted(sections)}"
+        )
+
+    ordered_blocks = [sections[token] for token in order]
+    stack_lines = ['<div align="center">']
+    for idx, block in enumerate(ordered_blocks):
+        suffix = "<br>" if idx < len(ordered_blocks) - 1 else ""
+        stack_lines.append(f"{block}{suffix}")
+    stack_lines.append("</div>")
+    visual_stack = "\n".join(stack_lines)
 
     details_block = (
         "<details>\n"
@@ -105,6 +110,9 @@ def render_readme(profile: ProfileData) -> str:
         "`prefers-color-scheme`) with zero external badge services or raw link bars.\n\n"
         "- **Layered Pipeline**: `src/shared` → `src/design` → `src/data` → "
         "`src/renderers` → `src/checks` → `src/verify`.\n"
+        "- **Modular Layout &amp; Releases**: Section order and featured work "
+        "slots (`01`–`04`) are declared in `src/data/layout.json` with live "
+        "GitHub Releases sync, reorderable via `python3 -m src.cli reorder`.\n"
         "- **Static &amp; Visual Gates**: Strict XML validation, zero external URLs, "
         "zero raw blue text links outside `<details>`, motion budget enforcement "
         "(`>= 6s` ambient loops with `prefers-reduced-motion`), tabular telemetry "

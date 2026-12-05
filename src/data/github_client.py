@@ -18,6 +18,7 @@ from src.data.profile_config import (
     PRIMARY_ACTIONS,
     STACK_COLUMNS,
     build_showcase,
+    load_layout_config,
 )
 from src.shared.models import DataState, ProfileData, TelemetryMetrics
 from src.shared.paths import SNAPSHOT_PATH
@@ -178,16 +179,63 @@ def _fetch_research_post_count(fallback_count: int) -> int:
     return count if count > 0 else fallback_count
 
 
+def _fetch_latest_release_tag(github_repo: str, token: str | None) -> str | None:
+    url = f"{_GITHUB_API}/repos/{github_repo}/releases/latest"
+    try:
+        payload, _ = _http_get_json(url, token)
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            return None
+        raise
+    if isinstance(payload, dict):
+        tag = str(payload.get("tag_name", "")).strip()
+        return tag or None
+    return None
+
+
+def _fetch_showcase_releases(
+    showcase_entries: list[dict[str, str]],
+    token: str | None,
+    baseline_releases: dict[str, str],
+) -> dict[str, str]:
+    releases: dict[str, str] = {}
+    for entry in showcase_entries:
+        repo = entry.get("github_repo", "").strip()
+        if not repo:
+            continue
+        try:
+            tag = _fetch_latest_release_tag(repo, token)
+        except (
+            urllib.error.URLError,
+            TimeoutError,
+            OSError,
+            json.JSONDecodeError,
+            ValueError,
+        ):
+            cached = baseline_releases.get(repo, "").strip()
+            if cached:
+                releases[repo] = cached
+            continue
+        if tag:
+            releases[repo] = tag
+    return releases
+
+
 def _coerce_pulse(raw: Any) -> tuple[int, ...]:
     if not isinstance(raw, list) or len(raw) != 12:
         raise ValueError("monthly_pulse must contain exactly 12 integers")
     return tuple(int(value) for value in raw)
 
 
-def _telemetry_to_snapshot_dict(telemetry: TelemetryMetrics) -> dict[str, Any]:
+def _telemetry_to_snapshot_dict(
+    telemetry: TelemetryMetrics,
+    *,
+    latest_releases: dict[str, str] | None = None,
+) -> dict[str, Any]:
     return {
         "crowdstrike_kb_stars": telemetry.crowdstrike_kb_stars,
         "followers": telemetry.followers,
+        "latest_releases": dict(sorted((latest_releases or {}).items())),
         "monthly_pulse": list(telemetry.monthly_pulse),
         "public_commits_all_time": telemetry.public_commits_all_time,
         "public_contributions_12m": telemetry.public_contributions_12m,
@@ -199,10 +247,29 @@ def _telemetry_to_snapshot_dict(telemetry: TelemetryMetrics) -> dict[str, Any]:
     }
 
 
-def _write_snapshot(telemetry: TelemetryMetrics, path: Path = SNAPSHOT_PATH) -> None:
-    payload = _telemetry_to_snapshot_dict(telemetry)
+def _write_snapshot(
+    telemetry: TelemetryMetrics,
+    path: Path = SNAPSHOT_PATH,
+    *,
+    latest_releases: dict[str, str] | None = None,
+) -> None:
+    payload = _telemetry_to_snapshot_dict(telemetry, latest_releases=latest_releases)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def load_snapshot_releases(path: Path = SNAPSHOT_PATH) -> dict[str, str]:
+    if not path.exists():
+        return {}
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    releases = raw.get("latest_releases", {})
+    if not isinstance(releases, dict):
+        return {}
+    return {
+        str(repo).strip(): str(tag).strip()
+        for repo, tag in releases.items()
+        if str(repo).strip() and str(tag).strip()
+    }
 
 
 def load_snapshot(
@@ -241,20 +308,37 @@ def load_snapshot(
     )
 
 
-def build_profile(telemetry: TelemetryMetrics) -> ProfileData:
+def build_profile(
+    telemetry: TelemetryMetrics,
+    *,
+    latest_releases: dict[str, str] | None = None,
+    repo_stars: dict[str, int] | None = None,
+    section_order: tuple[str, ...] | None = None,
+) -> ProfileData:
+    layout_order, showcase_entries = load_layout_config()
+    resolved_order = section_order if section_order is not None else layout_order
     return ProfileData(
         identity=IDENTITY,
         telemetry=telemetry,
-        showcase=build_showcase(telemetry),
+        showcase=build_showcase(
+            telemetry,
+            entries=showcase_entries,
+            latest_releases=latest_releases,
+            repo_stars=repo_stars,
+        ),
         focus_pillars=FOCUS_PILLARS,
         stack_columns=STACK_COLUMNS,
         domain_weights=DOMAIN_WEIGHTS,
         primary_actions=PRIMARY_ACTIONS,
         connect_actions=CONNECT_ACTIONS,
+        section_order=resolved_order,
     )
 
 
-def _fetch_live_telemetry(baseline: TelemetryMetrics) -> TelemetryMetrics:
+def _fetch_live_telemetry(
+    baseline: TelemetryMetrics,
+    baseline_releases: dict[str, str],
+) -> tuple[TelemetryMetrics, dict[str, str], dict[str, int]]:
     login = IDENTITY.login
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or None
 
@@ -266,11 +350,36 @@ def _fetch_live_telemetry(baseline: TelemetryMetrics) -> TelemetryMetrics:
 
     repos = _fetch_public_repos(login, token)
     total_stars_earned = sum(int(repo.get("stargazers_count", 0)) for repo in repos)
+    repo_stars: dict[str, int] = {}
     kb_stars = baseline.crowdstrike_kb_stars
     for repo in repos:
+        full_name = str(repo.get("full_name", "")).strip()
+        stars_val = int(repo.get("stargazers_count", 0))
+        if full_name:
+            repo_stars[full_name.lower()] = stars_val
         if str(repo.get("name", "")).lower() == _CROWDSTRIKE_KB_NAME:
-            kb_stars = int(repo.get("stargazers_count", 0))
-            break
+            kb_stars = stars_val
+
+    _, showcase_entries = load_layout_config()
+    for entry in showcase_entries:
+        repo_name = entry.get("github_repo", "").strip()
+        if repo_name and repo_name.lower() not in repo_stars:
+            try:
+                repo_payload, _ = _http_get_json(f"{_GITHUB_API}/repos/{repo_name}", token)
+                if isinstance(repo_payload, dict) and "stargazers_count" in repo_payload:
+                    repo_stars[repo_name.lower()] = int(repo_payload["stargazers_count"])
+            except (
+                urllib.error.URLError,
+                TimeoutError,
+                OSError,
+                json.JSONDecodeError,
+                ValueError,
+            ):
+                pass
+
+    latest_releases = _fetch_showcase_releases(
+        showcase_entries, token, baseline_releases
+    )
 
     starred_radar = _fetch_starred_count(login, token)
     research_posts = _fetch_research_post_count(baseline.research_posts)
@@ -291,7 +400,7 @@ def _fetch_live_telemetry(baseline: TelemetryMetrics) -> TelemetryMetrics:
             state = DataState.CACHED
 
     synced_at_utc = datetime.now(UTC).strftime("%Y-%m-%d")
-    return TelemetryMetrics(
+    telemetry = TelemetryMetrics(
         public_repos=public_repos_count,
         total_stars_earned=total_stars_earned,
         starred_radar=starred_radar,
@@ -304,18 +413,26 @@ def _fetch_live_telemetry(baseline: TelemetryMetrics) -> TelemetryMetrics:
         synced_at_utc=synced_at_utc,
         state=state,
     )
+    return telemetry, latest_releases, repo_stars
 
 
 def load_profile_data(*, offline: bool = False, write_snapshot: bool = True) -> ProfileData:
     baseline = load_snapshot(SNAPSHOT_PATH, state=DataState.FALLBACK)
+    baseline_releases = load_snapshot_releases(SNAPSHOT_PATH)
     if offline:
-        return build_profile(baseline)
+        return build_profile(baseline, latest_releases=baseline_releases)
 
     try:
-        telemetry = _fetch_live_telemetry(baseline)
+        telemetry, latest_releases, repo_stars = _fetch_live_telemetry(
+            baseline, baseline_releases
+        )
     except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError, KeyError, TypeError, ValueError):
-        return build_profile(baseline)
+        return build_profile(baseline, latest_releases=baseline_releases)
 
     if write_snapshot:
-        _write_snapshot(telemetry, SNAPSHOT_PATH)
-    return build_profile(telemetry)
+        _write_snapshot(telemetry, SNAPSHOT_PATH, latest_releases=latest_releases)
+    return build_profile(
+        telemetry,
+        latest_releases=latest_releases,
+        repo_stars=repo_stars,
+    )

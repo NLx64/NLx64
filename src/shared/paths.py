@@ -7,6 +7,7 @@ SRC_DIR = REPO_ROOT / "src"
 ASSETS_DIR = REPO_ROOT / "assets"
 ARTIFACTS_DIR = REPO_ROOT / "artifacts"
 SNAPSHOT_PATH = SRC_DIR / "data" / "snapshot.json"
+LAYOUT_PATH = SRC_DIR / "data" / "layout.json"
 README_PATH = REPO_ROOT / "README.md"
 FEATURE_MAP_PATH = REPO_ROOT / "FEATURE_MAP.md"
 
@@ -25,10 +26,10 @@ NAV_GROUPS: dict[str, tuple[str, ...]] = {
         "nav-skills",
     ),
     "work": (
-        "nav-work-kb",
-        "nav-work-skills",
-        "nav-work-agent",
-        "nav-work-ml",
+        "nav-work-01",
+        "nav-work-02",
+        "nav-work-03",
+        "nav-work-04",
     ),
     "connect": (
         "nav-about",
@@ -37,6 +38,20 @@ NAV_GROUPS: dict[str, tuple[str, ...]] = {
         "nav-linkedin",
     ),
 }
+
+DEFAULT_SECTION_ORDER: tuple[str, ...] = (
+    "hero",
+    "nav:primary",
+    "telemetry",
+    "index",
+    "nav:work",
+    "nav:connect",
+    "footer",
+)
+
+VALID_SECTIONS: frozenset[str] = frozenset(
+    (*SVG_MODULES, *(f"nav:{group}" for group in NAV_GROUPS))
+)
 
 NAV_TILE_IDS: tuple[str, ...] = tuple(
     tile_id for group in NAV_GROUPS.values() for tile_id in group
