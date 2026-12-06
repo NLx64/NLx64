@@ -290,7 +290,7 @@
     <rect x="295.8" y="236.2" width="6.5" height="6.5" fill="#1A1916" />
     <text x="309.0" y="244" class="t-mono" font-size="13" font-weight="700" fill="#1A1916">Agentic AI</text>
     <text x="546.0" y="244" text-anchor="end" class="t-mono tel-num" font-size="20" font-weight="700" fill="#1A1916">67</text>
-    <text x="294.0" y="262" class="t-mono" font-size="10.5" fill="#736E63">public commits · 57 in 12m</text>
+    <text x="294.0" y="262" class="t-mono" font-size="10.5" fill="#736E63">public commits · 61 in 12m</text>
   </g>
   <g aria-label="ConvNet ML schematic plate">
     <rect x="564.0" y="24" width="252.0" height="196" rx="0" fill="#ECE8DC" stroke="#D5D0C2" stroke-width="0.85" />
@@ -364,9 +364,9 @@
     <rect class="tel-stem" x="168.0" y="328.50" width="2.5" height="3.50" fill="#1A1916" style="animation-delay: 0.240s;" />
     <rect class="tel-stem" x="186.0" y="329.50" width="2.5" height="2.50" fill="#B0AA9B" style="animation-delay: 0.270s;" />
     <rect class="tel-stem" x="204.0" y="329.50" width="2.5" height="2.50" fill="#B0AA9B" style="animation-delay: 0.300s;" />
-    <rect class="tel-stem" x="222.0" y="327.60" width="2.5" height="4.40" fill="#1A1916" style="animation-delay: 0.330s;" />
+    <rect class="tel-stem" x="222.0" y="326.00" width="2.5" height="6.00" fill="#1A1916" style="animation-delay: 0.330s;" />
     <text x="816" y="304" text-anchor="end" class="t-mono" font-size="10.5" letter-spacing="0.9" fill="#4A463E">CROWDSTRIKE LATAM SPEAKER · AUG 2025</text>
     <circle class="tel-live-dot" cx="559.2" cy="324.5" r="2.25" fill="#34624B" />
-    <text x="816" y="328" text-anchor="end" class="t-mono tel-num" font-size="10" fill="#736E63">LIVE · 2026-12-05 · 4 REPOS · 9 FOLLOWERS</text>
+    <text x="816" y="328" text-anchor="end" class="t-mono tel-num" font-size="10" fill="#736E63">LIVE · 2026-12-06 · 4 REPOS · 9 FOLLOWERS</text>
   </g>
 </svg>
