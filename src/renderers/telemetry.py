@@ -711,14 +711,14 @@ def render_telemetry(profile: ProfileData, theme: ThemeName) -> str:
         (
             "Detection",
             format_int(t.starred_radar),
-            "research radar · tracked repos",
+            "starred repos · research radar",
             _render_plate_detection(palette, theme),
             "triangle",
         ),
         (
             "Agentic AI",
             format_int(t.public_commits_all_time),
-            f"public commits · {format_int(t.public_contributions_12m)} in 12m",
+            f"total contribs · {format_int(t.public_contributions_12m)} in 12m",
             _render_plate_agentic(palette),
             "square",
         ),
@@ -828,7 +828,7 @@ def render_telemetry(profile: ProfileData, theme: ThemeName) -> str:
         desc=(
             f"Three-panel architectural telemetry covering live Detection ({t.starred_radar}), "
             f"Agentic AI ({t.public_commits_all_time}), ConvNet ML ({t.research_posts}), "
-            f"and 12-month public cadence for {profile.identity.login}."
+            f"and 12-month contribution cadence for {profile.identity.login}."
         ),
         style_css=style_css,
         defs_body=defs_body,

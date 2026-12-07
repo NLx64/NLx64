@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 import json
 import os
 from pathlib import Path
 import re
+import sys
 from typing import Any
 import urllib.error
 import urllib.request
@@ -35,6 +36,14 @@ _CONTRIBUTIONS_QUERY = """
 query($login: String!) {
   user(login: $login) {
     contributionsCollection {
+      contributionYears
+      restrictedContributionsCount
+      hasAnyRestrictedContributions
+      commitContributionsByRepository(maxRepositories: 100) {
+        repository {
+          isPrivate
+        }
+      }
       contributionCalendar {
         totalContributions
         weeks {
@@ -45,6 +54,45 @@ query($login: String!) {
         }
       }
       totalCommitContributions
+    }
+  }
+}
+"""
+
+_VIEWER_IDENTITY_QUERY = "query { viewer { id login } }"
+
+_VIEWER_OWNED_COMMITS_QUERY = """
+query($viewerId: ID!, $since: GitTimestamp!, $after: String) {
+  viewer {
+    repositories(
+      first: 100
+      after: $after
+      privacy: PRIVATE
+      isFork: false
+      ownerAffiliations: OWNER
+      orderBy: {field: PUSHED_AT, direction: DESC}
+    ) {
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      nodes {
+        defaultBranchRef {
+          target {
+            ... on Commit {
+              recent: history(first: 100, since: $since, author: { id: $viewerId }) {
+                totalCount
+                nodes {
+                  committedDate
+                }
+              }
+              allTime: history(first: 1, author: { id: $viewerId }) {
+                totalCount
+              }
+            }
+          }
+        }
+      }
     }
   }
 }
@@ -125,45 +173,257 @@ def _fetch_starred_count(login: str, token: str | None) -> int:
     raise ValueError("Unexpected starred payload")
 
 
-def _extract_monthly_pulse(weeks: list[dict[str, Any]]) -> tuple[int, ...]:
+def _month_keys_ending_at(year: int, month: int) -> list[str]:
+    keys: list[str] = []
+    cur_y, cur_m = year, month
+    for _ in range(12):
+        keys.append(f"{cur_y:04d}-{cur_m:02d}")
+        cur_m -= 1
+        if cur_m == 0:
+            cur_m = 12
+            cur_y -= 1
+    keys.reverse()
+    return keys
+
+
+def _extract_monthly_pulse_with_keys(
+    weeks: list[Any],
+) -> tuple[tuple[int, ...], list[str]]:
     totals_by_month: dict[str, int] = {}
     for week in weeks:
+        if not isinstance(week, dict):
+            continue
         days = week.get("contributionDays")
         if not isinstance(days, list):
             continue
         for day in days:
             if not isinstance(day, dict):
                 continue
-            date_str = str(day.get("date", ""))
-            if len(date_str) < 7:
+            date_str = str(day.get("date") or "")
+            if (
+                len(date_str) < 7
+                or date_str[4] != "-"
+                or not date_str[:4].isdigit()
+                or not date_str[5:7].isdigit()
+            ):
+                continue
+            month_num = int(date_str[5:7])
+            if not (1 <= month_num <= 12):
                 continue
             ym = date_str[:7]
-            totals_by_month[ym] = totals_by_month.get(ym, 0) + int(day.get("contributionCount", 0))
+            totals_by_month[ym] = totals_by_month.get(ym, 0) + int(
+                day.get("contributionCount") or 0
+            )
     if not totals_by_month:
-        return (0,) * 12
+        return (0,) * 12, []
 
     latest_year, latest_month = map(int, sorted(totals_by_month.keys())[-1].split("-"))
-    keys: list[str] = []
-    year, month = latest_year, latest_month
-    for _ in range(12):
-        keys.append(f"{year:04d}-{month:02d}")
-        month -= 1
-        if month == 0:
-            month = 12
-            year -= 1
-    keys.reverse()
-    return tuple(totals_by_month.get(key, 0) for key in keys)
+    keys = _month_keys_ending_at(latest_year, latest_month)
+    return tuple(totals_by_month.get(key, 0) for key in keys), keys
 
 
-def _fetch_contributions(login: str, token: str) -> tuple[int, int, tuple[int, ...]]:
+def _extract_monthly_pulse(weeks: list[Any]) -> tuple[int, ...]:
+    pulse, _ = _extract_monthly_pulse_with_keys(weeks)
+    return pulse
+
+
+def _normalize_contribution_years(years: list[Any]) -> list[int]:
+    normalized: set[int] = set()
+    for y in years:
+        if isinstance(y, bool):
+            continue
+        try:
+            yr = int(y)
+        except (TypeError, ValueError):
+            continue
+        if 2008 <= yr <= 2100:
+            normalized.add(yr)
+    return sorted(normalized)
+
+
+def _build_yearly_contributions_query(years: list[int]) -> str:
+    normalized = _normalize_contribution_years(years)
+    if not normalized:
+        return ""
+    blocks = [
+        f'    y{yr}: contributionsCollection(from: "{yr}-01-01T00:00:00Z", '
+        f'to: "{yr}-12-31T23:59:59Z") {{ '
+        f"contributionCalendar {{ totalContributions }} }}"
+        for yr in normalized
+    ]
+    return "query($login: String!) {\n  user(login: $login) {\n" + "\n".join(blocks) + "\n  }\n}\n"
+
+
+def _fetch_viewer_owned_commit_totals(
+    login: str,
+    token: str,
+    *,
+    month_keys: list[str] | None = None,
+) -> tuple[int, int, tuple[int, ...]]:
+    now = datetime.now(UTC)
+    keys = list(month_keys) if month_keys else _month_keys_ending_at(now.year, now.month)
+
+    identity_payload = _http_post_graphql(_VIEWER_IDENTITY_QUERY, {}, token)
+    identity_data = identity_payload.get("data")
+    viewer = identity_data.get("viewer") if isinstance(identity_data, dict) else None
+    if not isinstance(viewer, dict):
+        return 0, 0, (0,) * len(keys)
+
+    viewer_id = str(viewer.get("id") or "").strip()
+    viewer_login = str(viewer.get("login") or "").strip()
+    if not viewer_id or viewer_login.lower() != login.lower():
+        if viewer_login and viewer_login.lower() != login.lower():
+            print(
+                "[telemetry] warning: PAT viewer login does not match target profile; "
+                "skipping private repository totals",
+                file=sys.stderr,
+            )
+        return 0, 0, (0,) * len(keys)
+
+    since_iso = (now - timedelta(days=365)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    total_12m = 0
+    total_all = 0
+    month_counts: dict[str, int] = {}
+
+    after: str | None = None
+    page = 0
+    while page < 5:
+        page += 1
+        payload = _http_post_graphql(
+            _VIEWER_OWNED_COMMITS_QUERY,
+            {"viewerId": viewer_id, "since": since_iso, "after": after},
+            token,
+        )
+        data = payload.get("data")
+        viewer_node = data.get("viewer") if isinstance(data, dict) else None
+        repos = viewer_node.get("repositories") if isinstance(viewer_node, dict) else None
+        if not isinstance(repos, dict):
+            break
+        nodes = repos.get("nodes")
+        if isinstance(nodes, list):
+            for node in nodes:
+                if not isinstance(node, dict) or node.get("isFork"):
+                    continue
+                branch = node.get("defaultBranchRef")
+                if not isinstance(branch, dict):
+                    continue
+                target = branch.get("target")
+                if not isinstance(target, dict):
+                    continue
+                recent = target.get("recent")
+                all_time = target.get("allTime")
+                if isinstance(recent, dict):
+                    total_12m += int(recent.get("totalCount") or 0)
+                    recent_nodes = recent.get("nodes")
+                    if isinstance(recent_nodes, list):
+                        for commit_node in recent_nodes:
+                            if not isinstance(commit_node, dict):
+                                continue
+                            date_str = str(commit_node.get("committedDate") or "")
+                            if len(date_str) >= 7:
+                                ym = date_str[:7]
+                                month_counts[ym] = month_counts.get(ym, 0) + 1
+                if isinstance(all_time, dict):
+                    total_all += int(all_time.get("totalCount") or 0)
+
+        page_info = repos.get("pageInfo")
+        has_next = bool(page_info.get("hasNextPage")) if isinstance(page_info, dict) else False
+        end_cursor = page_info.get("endCursor") if isinstance(page_info, dict) else None
+        if not has_next or not isinstance(end_cursor, str) or not end_cursor:
+            break
+        after = end_cursor
+
+    pulse = tuple(month_counts.get(k, 0) for k in keys)
+    return total_12m, total_all, pulse
+
+
+def _fetch_contributions(
+    login: str,
+    token: str,
+    *,
+    include_private_owned: bool = False,
+) -> tuple[int, int, tuple[int, ...]]:
     payload = _http_post_graphql(_CONTRIBUTIONS_QUERY, {"login": login}, token)
-    collection = payload["data"]["user"]["contributionsCollection"]
-    calendar = collection["contributionCalendar"]
-    total_12m = int(calendar["totalContributions"])
-    commit_12m = int(collection["totalCommitContributions"])
+    data = payload.get("data")
+    if not isinstance(data, dict):
+        raise ValueError("Missing data in contributions payload")
+    user = data.get("user")
+    if not isinstance(user, dict):
+        raise ValueError("Missing user in contributions payload")
+    collection = user.get("contributionsCollection")
+    if not isinstance(collection, dict):
+        raise ValueError("Missing contributionsCollection in payload")
+    calendar = collection.get("contributionCalendar")
+    if not isinstance(calendar, dict):
+        raise ValueError("Missing contributionCalendar in payload")
+
+    total_12m = int(calendar.get("totalContributions") or 0)
+    restricted_12m = int(collection.get("restrictedContributionsCount") or 0)
+    by_repo = collection.get("commitContributionsByRepository") or []
+    has_private_repo_contrib = isinstance(by_repo, list) and any(
+        isinstance(entry, dict)
+        and isinstance(entry.get("repository"), dict)
+        and bool(entry["repository"].get("isPrivate"))
+        for entry in by_repo
+    )
+    calendar_includes_private = (
+        restricted_12m > 0
+        or bool(collection.get("hasAnyRestrictedContributions"))
+        or has_private_repo_contrib
+    )
+
     weeks = calendar.get("weeks", [])
-    monthly_pulse = _extract_monthly_pulse(weeks if isinstance(weeks, list) else [])
-    return total_12m, commit_12m, monthly_pulse
+    monthly_pulse, pulse_keys = _extract_monthly_pulse_with_keys(
+        weeks if isinstance(weeks, list) else []
+    )
+
+    years_raw = collection.get("contributionYears")
+    normalized_years = (
+        _normalize_contribution_years(years_raw)
+        if isinstance(years_raw, list)
+        else []
+    )
+    all_time_total = total_12m
+    yearly_query = _build_yearly_contributions_query(normalized_years)
+    if yearly_query:
+        yearly_payload = _http_post_graphql(yearly_query, {"login": login}, token)
+        yearly_data = yearly_payload.get("data")
+        user_years = yearly_data.get("user") if isinstance(yearly_data, dict) else None
+        if isinstance(user_years, dict):
+            summed = 0
+            for yr in normalized_years:
+                yr_node = user_years.get(f"y{yr}")
+                if not isinstance(yr_node, dict):
+                    continue
+                cal = yr_node.get("contributionCalendar")
+                if isinstance(cal, dict):
+                    summed += int(cal.get("totalContributions") or 0)
+            all_time_total = max(total_12m, summed)
+
+    if include_private_owned and not calendar_includes_private:
+        try:
+            priv_12m, priv_all, priv_pulse = _fetch_viewer_owned_commit_totals(
+                login,
+                token,
+                month_keys=pulse_keys,
+            )
+            total_12m += priv_12m
+            all_time_total += priv_all
+            monthly_pulse = tuple(
+                a + b for a, b in zip(monthly_pulse, priv_pulse, strict=True)
+            )
+        except (
+            urllib.error.URLError,
+            TimeoutError,
+            OSError,
+            KeyError,
+            TypeError,
+            ValueError,
+            AttributeError,
+        ):
+            pass
+
+    return total_12m, all_time_total, monthly_pulse
 
 
 def _fetch_research_post_count(fallback_count: int) -> int:
@@ -340,11 +600,46 @@ def _fetch_live_telemetry(
     baseline_releases: dict[str, str],
 ) -> tuple[TelemetryMetrics, dict[str, str], dict[str, int]]:
     login = IDENTITY.login
-    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or None
+    stats_pat = (os.environ.get("PROFILE_STATS_TOKEN") or "").strip() or None
+    default_token = (
+        (os.environ.get("GITHUB_TOKEN") or "").strip()
+        or (os.environ.get("GH_TOKEN") or "").strip()
+        or None
+    )
+    token = stats_pat or default_token
+    use_private_owned = bool(stats_pat)
 
-    user_payload, _ = _http_get_json(f"{_GITHUB_API}/users/{login}", token)
-    if not isinstance(user_payload, dict):
-        raise ValueError("Unexpected user payload")
+    try:
+        user_payload, _ = _http_get_json(f"{_GITHUB_API}/users/{login}", token)
+        if not isinstance(user_payload, dict):
+            raise ValueError("Unexpected user payload")
+    except (urllib.error.HTTPError, ValueError) as exc:
+        is_auth_or_value_err = isinstance(exc, ValueError) or exc.code in {401, 403}
+        if (
+            stats_pat
+            and token == stats_pat
+            and default_token
+            and default_token != stats_pat
+            and is_auth_or_value_err
+        ):
+            reason = (
+                f"HTTP {exc.code}"
+                if isinstance(exc, urllib.error.HTTPError)
+                else type(exc).__name__
+            )
+            print(
+                f"[telemetry] warning: PROFILE_STATS_TOKEN failed on REST /users ({reason}); "
+                "falling back to default GitHub token",
+                file=sys.stderr,
+            )
+            token = default_token
+            use_private_owned = False
+            user_payload, _ = _http_get_json(f"{_GITHUB_API}/users/{login}", token)
+            if not isinstance(user_payload, dict):
+                raise ValueError("Unexpected user payload") from exc
+        else:
+            raise
+
     public_repos_count = int(user_payload["public_repos"])
     followers_count = int(user_payload["followers"])
 
@@ -373,7 +668,9 @@ def _fetch_live_telemetry(
                 TimeoutError,
                 OSError,
                 json.JSONDecodeError,
+                TypeError,
                 ValueError,
+                AttributeError,
             ):
                 pass
 
@@ -391,12 +688,64 @@ def _fetch_live_telemetry(
 
     if token:
         try:
-            contrib_12m, commits_12m, pulse = _fetch_contributions(login, token)
+            contrib_12m, contrib_all_time, pulse = _fetch_contributions(
+                login,
+                token,
+                include_private_owned=use_private_owned,
+            )
             public_contributions_12m = contrib_12m
-            public_commits_all_time = max(baseline.public_commits_all_time, commits_12m)
+            public_commits_all_time = contrib_all_time
             monthly_pulse = pulse
             state = DataState.LIVE
-        except (urllib.error.URLError, TimeoutError, OSError, KeyError, TypeError, ValueError):
+        except (urllib.error.HTTPError, ValueError) as exc:
+            is_auth_or_value_err = isinstance(exc, ValueError) or exc.code in {401, 403}
+            if (
+                stats_pat
+                and token == stats_pat
+                and default_token
+                and default_token != stats_pat
+                and is_auth_or_value_err
+            ):
+                reason = (
+                    f"HTTP {exc.code}"
+                    if isinstance(exc, urllib.error.HTTPError)
+                    else type(exc).__name__
+                )
+                print(
+                    f"[telemetry] warning: PROFILE_STATS_TOKEN failed on GraphQL contributions "
+                    f"({reason}); retrying with default GitHub token",
+                    file=sys.stderr,
+                )
+                try:
+                    contrib_12m, contrib_all_time, pulse = _fetch_contributions(
+                        login,
+                        default_token,
+                        include_private_owned=False,
+                    )
+                    public_contributions_12m = contrib_12m
+                    public_commits_all_time = contrib_all_time
+                    monthly_pulse = pulse
+                    state = DataState.LIVE
+                except (
+                    urllib.error.URLError,
+                    TimeoutError,
+                    OSError,
+                    KeyError,
+                    TypeError,
+                    ValueError,
+                    AttributeError,
+                ):
+                    state = DataState.CACHED
+            else:
+                state = DataState.CACHED
+        except (
+            urllib.error.URLError,
+            TimeoutError,
+            OSError,
+            KeyError,
+            TypeError,
+            AttributeError,
+        ):
             state = DataState.CACHED
 
     synced_at_utc = datetime.now(UTC).strftime("%Y-%m-%d")
@@ -426,7 +775,16 @@ def load_profile_data(*, offline: bool = False, write_snapshot: bool = True) -> 
         telemetry, latest_releases, repo_stars = _fetch_live_telemetry(
             baseline, baseline_releases
         )
-    except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError, KeyError, TypeError, ValueError):
+    except (
+        urllib.error.URLError,
+        TimeoutError,
+        OSError,
+        json.JSONDecodeError,
+        KeyError,
+        TypeError,
+        ValueError,
+        AttributeError,
+    ):
         return build_profile(baseline, latest_releases=baseline_releases)
 
     if write_snapshot:

@@ -7,6 +7,12 @@ from urllib.parse import urlparse
 import xml.etree.ElementTree as ET
 
 from src.data import VALID_ACCENTS, VALID_GLYPHS, build_profile, load_layout_config
+from src.data.github_client import (
+    _CONTRIBUTIONS_QUERY,
+    _VIEWER_OWNED_COMMITS_QUERY,
+    _build_yearly_contributions_query,
+    _month_keys_ending_at,
+)
 from src.design.geometry import CANVAS_SPECS, NAV_TILE_SPEC, concentric_radius
 from src.renderers import render_all_svgs, render_readme
 from src.shared.models import DataState, ProfileData, TelemetryMetrics
@@ -14,12 +20,87 @@ from src.shared.paths import (
     ALL_SVG_IDS,
     LAYOUT_PATH,
     NAV_GROUPS,
+    REPO_ROOT,
+    SNAPSHOT_PATH,
     SVG_MODULES,
     VALID_SECTIONS,
 )
 
 BAD_TEXT_RE = re.compile(r"\b(?:NaN|None|undefined)\b")
 GITHUB_REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+YEARLY_ALIAS_RE = re.compile(r"\by\d{4}:")
+ISO_SYNCED_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}Z)?$")
+TOKEN_LITERAL_RE = re.compile(
+    r"(?:\b(?:gh[pousr]_[A-Za-z0-9_]{10,}|github_pat_[A-Za-z0-9_]{10,})\b|Bearer\s+[A-Za-z0-9._-]+)"
+)
+FORBIDDEN_PRIVATE_QUERY_FIELDS: tuple[str, ...] = (
+    "name",
+    "nameWithOwner",
+    "url",
+    "description",
+    "message",
+)
+VIEWER_PRIVACY_PRIVATE_RE = re.compile(r"\bprivacy\s*:\s*PRIVATE\b")
+VIEWER_IS_FORK_FALSE_RE = re.compile(r"\bisFork\s*:\s*false\b")
+VIEWER_AUTHOR_ID_RE = re.compile(r"\bauthor\s*:\s*\{\s*id\s*:\s*\$viewerId\s*\}")
+WORKFLOW_PATH = REPO_ROOT / ".github" / "workflows" / "update-profile.yml"
+WORKFLOW_PLAYWRIGHT_VERSION_RE = re.compile(
+    r'^\s*PLAYWRIGHT_VERSION:\s*["\']?\d+\.\d+(?:\.\d+)*(?:[A-Za-z0-9._-]*)?["\']?\s*(?:#.*)?$',
+    re.MULTILINE,
+)
+WORKFLOW_CACHE_KEY_PW_VERSION_RE = re.compile(
+    r"^\s*key:\s*[^#\n]*\benv\.PLAYWRIGHT_VERSION\b",
+    re.MULTILINE,
+)
+WORKFLOW_STATIC_PW_CACHE_RE = re.compile(
+    r"^\s*[^#\n]*playwright-chromium-v1(?=$|[\s'\"])",
+    re.MULTILINE,
+)
+WORKFLOW_GITHUB_TOKEN_RE = re.compile(
+    r'^\s*GITHUB_TOKEN:\s*["\']?\$\{\{\s*secrets\.GITHUB_TOKEN\s*\}\}["\']?\s*(?:#.*)?$',
+    re.MULTILINE,
+)
+WORKFLOW_CLOBBERED_TOKEN_RE = re.compile(
+    r"^\s*[^#\n]*PROFILE_STATS_TOKEN\s*\|\|\s*secrets\.GITHUB_TOKEN",
+    re.MULTILINE,
+)
+WORKFLOW_RUNS_ON_RE = re.compile(r"^(?P<indent>[ \t]*)runs-on\s*:", re.MULTILINE)
+WORKFLOW_UPLOAD_ARTIFACT_RE = re.compile(
+    r"^(?P<prefix>[ \t]*(?:-[ \t]+)?)uses:\s*actions/upload-artifact@",
+    re.MULTILINE,
+)
+WORKFLOW_RETENTION_DAYS_RE = re.compile(r"^\s*retention-days:\s*[1-9]\d*\s*(?:#.*)?$")
+WORKFLOW_PRESERVE_FALLBACK_RE = re.compile(
+    r"^\s*[^#\n]*--preserve-on-fallback\b",
+    re.MULTILINE,
+)
+WORKFLOW_REBASE_GUARD_RE = re.compile(
+    r"^\s*[^#\n]*(?P<cmd>\bgit\s+(?:rebase\b[^\n#]*\borigin/main\b|pull\b[^\n#]*--rebase\b))",
+    re.MULTILINE,
+)
+WORKFLOW_GIT_PUSH_RE = re.compile(
+    r"^\s*[^#\n]*(?P<cmd>\bgit\s+push\b)",
+    re.MULTILINE,
+)
+SNAPSHOT_INT_KEYS: frozenset[str] = frozenset(
+    {
+        "crowdstrike_kb_stars",
+        "followers",
+        "public_commits_all_time",
+        "public_contributions_12m",
+        "public_repos",
+        "research_posts",
+        "starred_radar",
+        "total_stars_earned",
+    }
+)
+EXPECTED_SNAPSHOT_KEYS: frozenset[str] = SNAPSHOT_INT_KEYS | frozenset(
+    {
+        "latest_releases",
+        "monthly_pulse",
+        "synced_at_utc",
+    }
+)
 ALT_SECTION_ORDER: tuple[str, ...] = (
     "hero",
     "nav:primary",
@@ -379,10 +460,299 @@ def _check_reorder_invariants(sample_telemetry: TelemetryMetrics) -> list[str]:
     return violations
 
 
+def _check_telemetry_query_invariants() -> list[str]:
+    violations: list[str] = []
+
+    yearly_query = _build_yearly_contributions_query([2026, 2025, 2025, 2022])
+    expected_years = (2022, 2025, 2026)
+    expected_aliases = [f"y{yr}:" for yr in expected_years]
+    found_aliases = YEARLY_ALIAS_RE.findall(yearly_query)
+    if found_aliases != expected_aliases:
+        violations.append(
+            "telemetry_query: _build_yearly_contributions_query([2026, 2025, 2025, 2022]) "
+            f"produced aliases {found_aliases}, expected sorted deduplicated {expected_aliases}"
+        )
+    if (
+        not yearly_query.startswith("query($login: String!)")
+        or yearly_query.count("{") != yearly_query.count("}")
+    ):
+        violations.append(
+            "telemetry_query: _build_yearly_contributions_query produced malformed GraphQL wrapper"
+        )
+    for yr in expected_years:
+        expected_window = (
+            f'y{yr}: contributionsCollection(from: "{yr}-01-01T00:00:00Z", '
+            f'to: "{yr}-12-31T23:59:59Z")'
+        )
+        if yearly_query.count(expected_window) != 1:
+            violations.append(
+                f"telemetry_query: missing or duplicated ISO year window for {yr}: {expected_window}"
+            )
+
+    empty_yearly_query = _build_yearly_contributions_query([1999, 2200])
+    if empty_yearly_query != "":
+        violations.append(
+            "telemetry_query: _build_yearly_contributions_query([1999, 2200]) "
+            f"must return empty string for out-of-range years, got {empty_yearly_query!r}"
+        )
+
+    month_keys = _month_keys_ending_at(2026, 1)
+    expected_months = [
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12",
+        "2026-01",
+    ]
+    if len(month_keys) != 12 or month_keys != expected_months:
+        violations.append(
+            f"telemetry_query: _month_keys_ending_at(2026, 1) returned {month_keys}, "
+            f"expected 12 chronological keys {expected_months}"
+        )
+
+    if (
+        "viewer" not in _VIEWER_OWNED_COMMITS_QUERY
+        or "repositories" not in _VIEWER_OWNED_COMMITS_QUERY
+    ):
+        violations.append(
+            "telemetry_query: _VIEWER_OWNED_COMMITS_QUERY missing viewer/repositories root"
+        )
+    if not VIEWER_PRIVACY_PRIVATE_RE.search(_VIEWER_OWNED_COMMITS_QUERY):
+        violations.append(
+            "telemetry_query: _VIEWER_OWNED_COMMITS_QUERY must filter 'privacy: PRIVATE' "
+            "to remain disjoint from public contributionsCollection"
+        )
+    if not VIEWER_IS_FORK_FALSE_RE.search(_VIEWER_OWNED_COMMITS_QUERY):
+        violations.append(
+            "telemetry_query: _VIEWER_OWNED_COMMITS_QUERY must filter 'isFork: false'"
+        )
+    if not VIEWER_AUTHOR_ID_RE.search(_VIEWER_OWNED_COMMITS_QUERY):
+        violations.append(
+            "telemetry_query: _VIEWER_OWNED_COMMITS_QUERY must filter "
+            "'author: { id: $viewerId }' to exclude bot/collaborator commits"
+        )
+    for query_name, query_text in (
+        ("_VIEWER_OWNED_COMMITS_QUERY", _VIEWER_OWNED_COMMITS_QUERY),
+        ("_CONTRIBUTIONS_QUERY", _CONTRIBUTIONS_QUERY),
+    ):
+        for forbidden_field in FORBIDDEN_PRIVATE_QUERY_FIELDS:
+            if re.search(rf"\b{re.escape(forbidden_field)}\b", query_text):
+                violations.append(
+                    f"telemetry_query: {query_name} must never select "
+                    f"identifying field '{forbidden_field}'"
+                )
+
+    if not SNAPSHOT_PATH.exists():
+        violations.append("snapshot.json: file src/data/snapshot.json does not exist")
+        return violations
+
+    raw_text = SNAPSHOT_PATH.read_text(encoding="utf-8")
+    if TOKEN_LITERAL_RE.search(raw_text):
+        violations.append("snapshot.json: detected token-like credential pattern in snapshot file")
+
+    try:
+        snapshot = json.loads(raw_text)
+    except json.JSONDecodeError as exc:
+        violations.append(f"snapshot.json: invalid JSON: {exc}")
+        return violations
+
+    if not isinstance(snapshot, dict):
+        violations.append("snapshot.json: root must be a JSON object")
+        return violations
+
+    snapshot_keys = set(snapshot.keys())
+    if snapshot_keys != EXPECTED_SNAPSHOT_KEYS:
+        missing = sorted(EXPECTED_SNAPSHOT_KEYS - snapshot_keys)
+        extra = sorted(snapshot_keys - EXPECTED_SNAPSHOT_KEYS)
+        violations.append(
+            f"snapshot.json: keys must match expected safe aggregate schema "
+            f"(missing={missing}, extra={extra})"
+        )
+
+    for int_key in sorted(SNAPSHOT_INT_KEYS):
+        if int_key not in snapshot:
+            continue
+        val = snapshot[int_key]
+        if isinstance(val, bool) or not isinstance(val, int) or val < 0:
+            violations.append(
+                f"snapshot.json: '{int_key}' must be a non-negative integer, got {val!r}"
+            )
+
+    pulse = snapshot.get("monthly_pulse")
+    if (
+        not isinstance(pulse, list)
+        or len(pulse) != 12
+        or any(isinstance(v, bool) or not isinstance(v, int) or v < 0 for v in pulse)
+    ):
+        violations.append(
+            f"snapshot.json: 'monthly_pulse' must be a list of 12 non-negative ints, got {pulse!r}"
+        )
+
+    synced_at = snapshot.get("synced_at_utc")
+    if not isinstance(synced_at, str) or not ISO_SYNCED_DATE_RE.match(synced_at):
+        violations.append(
+            f"snapshot.json: 'synced_at_utc' must be an ISO date string, got {synced_at!r}"
+        )
+
+    releases = snapshot.get("latest_releases")
+    if not isinstance(releases, dict):
+        violations.append(
+            f"snapshot.json: 'latest_releases' must be a JSON object, got {type(releases).__name__}"
+        )
+    else:
+        try:
+            _, showcase_entries = load_layout_config()
+            allowed_release_repos = {
+                entry["github_repo"].strip()
+                for entry in showcase_entries
+                if entry.get("github_repo", "").strip()
+            }
+        except Exception:
+            allowed_release_repos = set()
+
+        for repo_key, tag_val in releases.items():
+            if not isinstance(repo_key, str) or repo_key not in allowed_release_repos:
+                violations.append(
+                    f"snapshot.json: unexpected repo key {repo_key!r} in 'latest_releases'"
+                )
+            if not isinstance(tag_val, str) or not tag_val.strip():
+                violations.append(
+                    f"snapshot.json: release tag for {repo_key!r} must be a non-empty string"
+                )
+
+    return violations
+
+
+def _extract_upload_artifact_steps(workflow_text: str) -> list[list[str]]:
+    lines = workflow_text.splitlines()
+    steps: list[list[str]] = []
+    for idx, line in enumerate(lines):
+        match = WORKFLOW_UPLOAD_ARTIFACT_RE.match(line)
+        if not match:
+            continue
+        prefix = match.group("prefix")
+        prop_indent = len(prefix)
+        step_lines: list[str] = []
+
+        if "-" not in prefix:
+            back = idx - 1
+            while back >= 0:
+                prev = lines[back]
+                stripped = prev.lstrip(" \t")
+                if not stripped or stripped.startswith("#"):
+                    back -= 1
+                    continue
+                indent = len(prev) - len(stripped)
+                if indent < prop_indent:
+                    if stripped.startswith("- ") or stripped == "-":
+                        step_lines.append(prev)
+                    break
+                step_lines.append(prev)
+                back -= 1
+            step_lines.reverse()
+
+        step_lines.append(line)
+
+        for nxt in lines[idx + 1 :]:
+            stripped = nxt.lstrip(" \t")
+            if not stripped or stripped.startswith("#"):
+                continue
+            indent = len(nxt) - len(stripped)
+            if indent < prop_indent:
+                break
+            if indent == prop_indent and (stripped.startswith("- ") or stripped == "-"):
+                break
+            step_lines.append(nxt)
+
+        steps.append(step_lines)
+    return steps
+
+
+def _check_workflow_invariants() -> list[str]:
+    violations: list[str] = []
+    if not WORKFLOW_PATH.exists():
+        return ["workflow: .github/workflows/update-profile.yml does not exist"]
+
+    workflow_text = WORKFLOW_PATH.read_text(encoding="utf-8")
+
+    if not WORKFLOW_PLAYWRIGHT_VERSION_RE.search(workflow_text):
+        violations.append(
+            "workflow: PLAYWRIGHT_VERSION must be pinned to an explicit version"
+        )
+    if not WORKFLOW_CACHE_KEY_PW_VERSION_RE.search(workflow_text):
+        violations.append(
+            "workflow: Playwright cache key must reference env.PLAYWRIGHT_VERSION"
+        )
+    if WORKFLOW_STATIC_PW_CACHE_RE.search(workflow_text):
+        violations.append(
+            "workflow: static unversioned cache key 'playwright-chromium-v1' is forbidden"
+        )
+
+    if not WORKFLOW_GITHUB_TOKEN_RE.search(workflow_text):
+        violations.append(
+            "workflow: GITHUB_TOKEN must be passed un-clobbered as '${{ secrets.GITHUB_TOKEN }}'"
+        )
+    if WORKFLOW_CLOBBERED_TOKEN_RE.search(workflow_text):
+        violations.append(
+            "workflow: clobbering GITHUB_TOKEN with 'PROFILE_STATS_TOKEN || secrets.GITHUB_TOKEN' is forbidden"
+        )
+
+    runs_on_match = WORKFLOW_RUNS_ON_RE.search(workflow_text)
+    job_timeout_ok = False
+    if runs_on_match:
+        job_indent = re.escape(runs_on_match.group("indent"))
+        job_timeout_ok = bool(
+            re.search(
+                rf"^{job_indent}timeout-minutes:\s*[1-9]\d*\s*(?:#.*)?$",
+                workflow_text,
+                re.MULTILINE,
+            )
+        )
+    if not job_timeout_ok:
+        violations.append(
+            "workflow: job must configure a positive integer 'timeout-minutes:'"
+        )
+
+    upload_steps = _extract_upload_artifact_steps(workflow_text)
+    if not upload_steps:
+        violations.append("workflow: missing actions/upload-artifact step")
+    else:
+        for step_lines in upload_steps:
+            if not any(WORKFLOW_RETENTION_DAYS_RE.match(line) for line in step_lines):
+                violations.append(
+                    "workflow: actions/upload-artifact step must configure a positive integer 'retention-days:'"
+                )
+
+    if not WORKFLOW_PRESERVE_FALLBACK_RE.search(workflow_text):
+        violations.append(
+            "workflow: scheduled builds must pass '--preserve-on-fallback'"
+        )
+
+    rebase_match = WORKFLOW_REBASE_GUARD_RE.search(workflow_text)
+    push_matches = list(WORKFLOW_GIT_PUSH_RE.finditer(workflow_text))
+    if not rebase_match or (
+        push_matches and rebase_match.start("cmd") >= push_matches[-1].start("cmd")
+    ):
+        violations.append(
+            "workflow: 'git push' must be protected by 'git rebase origin/main' or 'git pull --rebase'"
+        )
+
+    return violations
+
+
 def run() -> list[str]:
     violations: list[str] = []
     violations.extend(_check_geometry_invariants())
     violations.extend(_check_layout_invariants())
+    violations.extend(_check_telemetry_query_invariants())
+    violations.extend(_check_workflow_invariants())
 
     fixtures = _fixture_telemetry()
     for fixture_name, telemetry in fixtures:

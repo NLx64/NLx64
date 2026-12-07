@@ -6,11 +6,24 @@ import sys
 from src.checks import run_all_checks
 from src.data import load_layout_config, load_profile_data, save_layout_config
 from src.renderers import render_all_svgs, render_readme
+from src.shared.models import DataState
 from src.shared.paths import ASSETS_DIR, README_PATH, VALID_SECTIONS
 
 
-def cmd_build(*, offline: bool = False) -> int:
+def cmd_build(*, offline: bool = False, preserve_on_fallback: bool = False) -> int:
     profile = load_profile_data(offline=offline)
+    if (
+        preserve_on_fallback
+        and not offline
+        and profile.telemetry.state == DataState.FALLBACK
+    ):
+        print(
+            "[build] warning: live GitHub telemetry unavailable (state=fallback); "
+            "preserving existing assets/README/snapshot",
+            file=sys.stderr,
+        )
+        return 0
+
     svgs = render_all_svgs(profile)
 
     ASSETS_DIR.mkdir(parents=True, exist_ok=True)
@@ -169,6 +182,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Skip live GitHub API calls and render from snapshot/fallback data.",
     )
+    p_build.add_argument(
+        "--preserve-on-fallback",
+        action="store_true",
+        help="Exit 0 without overwriting assets/, README.md, or snapshot.json if live telemetry falls back.",
+    )
 
     sub.add_parser("check", help="Run all static boundary, SVG, README, hygiene, and invariant checks.")
     sub.add_parser("verify", help="Run Playwright headless Chromium runtime verification.")
@@ -213,7 +231,10 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "build":
-        return cmd_build(offline=args.offline)
+        return cmd_build(
+            offline=args.offline,
+            preserve_on_fallback=args.preserve_on_fallback,
+        )
     if args.command == "check":
         return cmd_check()
     if args.command == "verify":

@@ -2,7 +2,7 @@ name: Update Profile
 
 on:
   schedule:
-    - cron: "0 6 * * *"
+    - cron: "17 */2 * * *"
   workflow_dispatch:
   pull_request:
   push:
@@ -10,6 +10,7 @@ on:
       - main
     paths:
       - "src/**"
+      - "!src/data/snapshot.json"
       - ".github/workflows/update-profile.yml"
 
 permissions:
@@ -22,6 +23,9 @@ concurrency:
 jobs:
   build-and-verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PLAYWRIGHT_VERSION: "1.64.0"
 
     steps:
       - name: Checkout repository
@@ -35,41 +39,78 @@ jobs:
       - name: Build SVGs and README
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 -m src.cli build
+          PROFILE_STATS_TOKEN: ${{ secrets.PROFILE_STATS_TOKEN }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            python3 -m src.cli build --preserve-on-fallback
+          else
+            python3 -m src.cli build
+          fi
 
       - name: Run static verification checks
         run: python3 -m src.cli check
 
-      - name: Install Playwright Chromium
+      - name: Detect asset changes
+        id: diff
         run: |
-          python3 -m pip install --upgrade pip
-          python3 -m pip install playwright
-          python3 -m playwright install --with-deps chromium
+          if [ -n "$(git status --porcelain -- assets/ README.md src/data/snapshot.json)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        if: github.event_name != 'schedule' || steps.diff.outputs.changed == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-chromium-${{ env.PLAYWRIGHT_VERSION }}
+
+      - name: Install Playwright Chromium
+        if: github.event_name != 'schedule' || steps.diff.outputs.changed == 'true'
+        run: |
+          python3 -m pip install "playwright==${PLAYWRIGHT_VERSION}"
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" != "true" ]; then
+            python3 -m playwright install --with-deps chromium
+          else
+            python3 -m playwright install-deps chromium
+          fi
 
       - name: Run runtime verification
+        if: github.event_name != 'schedule' || steps.diff.outputs.changed == 'true'
         run: python3 -m src.cli verify
 
       - name: Upload verification proof artifacts
-        if: always()
+        if: failure() || github.event_name != 'schedule' || steps.diff.outputs.changed == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: profile-verification-artifacts
           path: artifacts/
           if-no-files-found: warn
+          retention-days: 7
 
       - name: Commit updated profile assets
         if: >-
           success() &&
+          github.ref == 'refs/heads/main' &&
+          steps.diff.outputs.changed == 'true' &&
           (github.event_name == 'schedule' ||
-           github.event_name == 'workflow_dispatch' ||
-           (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+          github.event_name == 'workflow_dispatch' ||
+          github.event_name == 'push')
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add assets/ README.md src/data/snapshot.json
-          if [ -n "$(git status --porcelain -- assets/ README.md src/data/snapshot.json)" ]; then
+          if ! git diff --cached --quiet; then
             git commit -m "chore(profile): refresh telemetry assets and README"
-            git push
+            git fetch origin main
+            if ! git rebase origin/main; then
+              git rebase --abort || true
+              echo "::warning::Rebase onto origin/main conflicted with a concurrent push; skipping automated refresh push."
+              exit 0
+            fi
+            git push origin HEAD:main
           else
             echo "No profile asset changes to commit."
           fi
