@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="840" height="356" viewBox="0 0 840 356" role="img" aria-label="NLx64 — Kinetic Telemetry Triptych">
   <title>NLx64 — Kinetic Telemetry Triptych</title>
-  <desc>Three-panel architectural telemetry covering live Detection (515), Agentic AI (84), ConvNet ML (2), and 12-month contribution cadence for NLx64.</desc>
+  <desc>Three-panel architectural telemetry covering live Detection (516), Agentic AI (84), ConvNet ML (2), and 12-month contribution cadence for NLx64.</desc>
   <style><![CDATA[
 .t-sans { font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
       .t-display { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; }
@@ -214,7 +214,7 @@
     <rect x="24.0" y="24" width="252.0" height="196" rx="0" fill="none" stroke="#2E2B26" stroke-width="0.85" />
     <polygon points="29.0,236.0 32.5,243.0 25.5,243.0" fill="#C94A38" />
     <text x="39.0" y="244" class="t-mono" font-size="13" font-weight="700" fill="#ECE6D6">Detection</text>
-    <text x="276.0" y="244" text-anchor="end" class="t-mono tel-num" font-size="20" font-weight="700" fill="#ECE6D6">515</text>
+    <text x="276.0" y="244" text-anchor="end" class="t-mono tel-num" font-size="20" font-weight="700" fill="#ECE6D6">516</text>
     <text x="24.0" y="262" class="t-mono" font-size="10.5" fill="#7A7468">starred repos · research radar</text>
   </g>
   <g aria-label="Agentic AI schematic plate">
@@ -367,6 +367,6 @@
     <rect class="tel-stem" x="222.0" y="325.60" width="2.5" height="6.40" fill="#ECE6D6" style="animation-delay: 0.330s;" />
     <text x="816" y="304" text-anchor="end" class="t-mono" font-size="10.5" letter-spacing="0.9" fill="#B8B0A0">CROWDSTRIKE LATAM SPEAKER · AUG 2025</text>
     <circle class="tel-live-dot" cx="559.2" cy="324.5" r="2.25" fill="#6A907A" />
-    <text x="816" y="328" text-anchor="end" class="t-mono tel-num" font-size="10" fill="#7A7468">LIVE · 2026-12-08 · 4 REPOS · 8 FOLLOWERS</text>
+    <text x="816" y="328" text-anchor="end" class="t-mono tel-num" font-size="10" fill="#7A7468">LIVE · 2026-12-09 · 4 REPOS · 8 FOLLOWERS</text>
   </g>
 </svg>
