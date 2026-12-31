@@ -8,7 +8,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/telemetry-dark.svg" />
   <source media="(prefers-color-scheme: light)" srcset="./assets/telemetry-light.svg" />
-  <img alt="A walled town drawn in section. Intruders are netted at the gate, the alert walks to the Urahara Shop, and a ConvNet under the shop reads it. 518 starred repositories, 84 contributions, 2 published studies." src="./assets/telemetry-dark.svg" width="840" height="1062" />
+  <img alt="A walled town drawn in section. Intruders are netted at the gate, the alert walks to the Urahara Shop, and a ConvNet under the shop reads it. 518 starred repositories, 87 contributions, 2 published studies." src="./assets/telemetry-dark.svg" width="840" height="1062" />
 </picture><br>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/index-dark.svg" />
