@@ -3,8 +3,6 @@ from __future__ import annotations
 from src.shared.models import (
     ActionLink,
     DataState,
-    DomainWeight,
-    FocusPillar,
     ProfileData,
     ProfileIdentity,
     ShowcaseItem,
@@ -28,9 +26,7 @@ __all__ = [
     "ASSETS_DIR",
     "ActionLink",
     "DataState",
-    "DomainWeight",
     "FEATURE_MAP_PATH",
-    "FocusPillar",
     "ProfileData",
     "ProfileIdentity",
     "README_PATH",

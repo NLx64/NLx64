@@ -9,8 +9,6 @@ from urllib.parse import urlparse
 
 from src.shared.models import (
     ActionLink,
-    DomainWeight,
-    FocusPillar,
     ProfileIdentity,
     ShowcaseItem,
     StackColumn,
@@ -38,6 +36,7 @@ _REQUIRED_SHOWCASE_KEYS: tuple[str, ...] = (
     "title",
     "meta",
     "summary",
+    "phone_summary",
     "url",
     "accent",
     "nav_label",
@@ -46,15 +45,16 @@ _REQUIRED_SHOWCASE_KEYS: tuple[str, ...] = (
 )
 _CROWDSTRIKE_KB_REPO = "nlx64/crowdstrike-knowledge-base"
 
+# ATT&CK technique of each CrowdStrike-Knowledge-Base case, in case order. The
+# drawer text, its folder tabs and the three tracks of the town all read this.
+KB_TECHNIQUES: tuple[str, str, str] = ("T1133", "T1078", "T1204.004")
+
 IDENTITY = ProfileIdentity(
     login="NLx64",
     display_name="Nathan Ferreira",
     tagline="Automating the boring stuff, so analysts can focus on the interesting threats.",
-    subtitle="AI × Security",
-    role_line="Detection Engineering · Threat Hunting · Agentic AI Defense",
-    credential_stamp="CROWDSTRIKE LATAM SPEAKER · 4+ YRS SECOPS",
-    location_signal="NLX64 RESEARCH LAB",
-    site_url="https://nlx64.github.io",
+    role_line="Detection and Response Engineer",
+    credential_stamp="Invited speaker, CrowdStrike, Aug\u00a02025",
 )
 
 
@@ -111,7 +111,7 @@ def validate_layout_data(raw: Any) -> tuple[tuple[str, ...], list[dict[str, str]
             raise ValueError(f"layout.json duplicate showcase id '{item_id}'")
         seen_ids.add(item_id)
 
-        for non_empty_key in ("tag", "title", "summary", "nav_label"):
+        for non_empty_key in ("tag", "title", "summary", "phone_summary", "nav_label"):
             if not item[non_empty_key]:
                 raise ValueError(
                     f"layout.json showcase[{idx}] ({item_id}).{non_empty_key} must be non-empty"
@@ -197,6 +197,9 @@ def format_showcase_meta(
     return meta
 
 
+_KB_TECHNIQUE_LIST = f"{', '.join(KB_TECHNIQUES[:-1])} and {KB_TECHNIQUES[-1]}"
+
+
 def build_showcase(
     telemetry: TelemetryMetrics,
     *,
@@ -237,7 +240,8 @@ def build_showcase(
                 tag=entry["tag"],
                 title=entry["title"],
                 meta=enriched_meta,
-                summary=entry["summary"],
+                summary=entry["summary"].replace("{techniques}", _KB_TECHNIQUE_LIST),
+                phone_summary=entry["phone_summary"].replace("{techniques}", _KB_TECHNIQUE_LIST),
                 url=entry["url"],
                 accent=entry["accent"],
                 nav_label=entry["nav_label"],
@@ -248,36 +252,8 @@ def build_showcase(
     return tuple(items)
 
 
-FOCUS_PILLARS: tuple[FocusPillar, ...] = (
-    FocusPillar(
-        code="F-01",
-        title="Detection Engineering",
-        summary="MITRE ATT&CK rules, Falcon LogScale CQL, behavioral correlation patterns.",
-        accent="emerald",
-    ),
-    FocusPillar(
-        code="F-02",
-        title="Agentic AI Defense",
-        summary="Defensive Agent Skills, SOC triage automation, prompt & supply-chain controls.",
-        accent="benihime",
-    ),
-    FocusPillar(
-        code="F-03",
-        title="Threat Hunting",
-        summary="EDR/SIEM telemetry, lateral movement, persistence & APT tradecraft analysis.",
-        accent="amber",
-    ),
-    FocusPillar(
-        code="F-04",
-        title="Applied Security ML",
-        summary="Network anomaly detection, drift-resilient pipelines & adversarial ML research.",
-        accent="emerald",
-    ),
-)
-
 STACK_COLUMNS: tuple[StackColumn, ...] = (
     StackColumn(
-        code="S-01",
         title="LANGUAGES & SYSTEMS",
         items=(
             "Python",
@@ -286,10 +262,10 @@ STACK_COLUMNS: tuple[StackColumn, ...] = (
             "Bash / Linux",
             "Rust · TypeScript",
         ),
-        accent="emerald",
+        phone_title="Languages",
+        phone_names={},
     ),
     StackColumn(
-        code="S-02",
         title="DETECTION & SIEM",
         items=(
             "CrowdStrike NG-SIEM",
@@ -298,25 +274,19 @@ STACK_COLUMNS: tuple[StackColumn, ...] = (
             "Defender · Chronicle",
             "MITRE ATT&CK",
         ),
-        accent="amber",
+        phone_title="Detection",
+        phone_names={"CrowdStrike NG-SIEM": "Falcon NG-SIEM", "Microsoft Sentinel": "Sentinel"},
     ),
     StackColumn(
-        code="S-03",
         title="AI & SECURITY ML",
         items=(
             "Agentic AI · Skills · RAG",
             "ConvNets · PyTorch · TensorFlow",
             "Scikit-Learn · Adversarial ML",
         ),
-        accent="benihime",
+        phone_title="AI and ML",
+        phone_names={},
     ),
-)
-
-DOMAIN_WEIGHTS: tuple[DomainWeight, ...] = (
-    DomainWeight(label="Detection & CQL", share=35, accent="emerald"),
-    DomainWeight(label="Agentic AI & Skills", share=30, accent="benihime"),
-    DomainWeight(label="Python & Security ML", share=25, accent="amber"),
-    DomainWeight(label="Systems & Shell", share=10, accent="jade"),
 )
 
 PRIMARY_ACTIONS: tuple[ActionLink, ...] = (
@@ -328,12 +298,12 @@ PRIMARY_ACTIONS: tuple[ActionLink, ...] = (
     ActionLink(
         label="Read Security Blog",
         url="https://nlx64.github.io/blog/",
-        detail="Long-form defensive AI & ML research",
+        detail="Long-form research on defensive AI and ML",
     ),
     ActionLink(
         label="Inspect CrowdStrike KB",
         url="https://github.com/NLx64/CrowdStrike-Knowledge-Base",
-        detail="Production Falcon LogScale CQL rules",
+        detail="Falcon LogScale CQL detections and lookups",
     ),
     ActionLink(
         label="Inspect CyberSec-Skills",
@@ -344,9 +314,9 @@ PRIMARY_ACTIONS: tuple[ActionLink, ...] = (
 
 CONNECT_ACTIONS: tuple[ActionLink, ...] = (
     ActionLink(
-        label="View About & Credentials",
+        label="About Nathan and certifications",
         url="https://nlx64.github.io/about/",
-        detail="Experience, talks & certifications",
+        detail="Experience, talks and certifications",
     ),
     ActionLink(
         label="Browse Projects & Labs",

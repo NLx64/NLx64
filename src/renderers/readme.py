@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from src.design.geometry import CANVAS_SPECS, NAV_TILE_SPEC
+from src.design.geometry import CANVAS_SPECS, nav_spec
 from src.design.svg_primitives import esc
 from src.shared.models import ActionLink, ProfileData, ShowcaseItem
 from src.shared.paths import DEFAULT_SECTION_ORDER, NAV_GROUPS
@@ -19,7 +19,7 @@ def _plate_picture(module: str, alt: str) -> str:
 
 
 def _nav_tile_link(tile_id: str, url: str, alt: str, title: str = "") -> str:
-    spec = NAV_TILE_SPEC
+    spec = nav_spec(tile_id)
     title_attr = f' title="{esc(title)}"' if title else ""
     return (
         f'<a href="{esc(url)}"{title_attr}>'
@@ -51,7 +51,7 @@ def _work_strip(tile_ids: tuple[str, ...], items: tuple[ShowcaseItem, ...]) -> s
         _nav_tile_link(
             tile_id,
             item.url,
-            f"{item.title} — {item.tag}",
+            f"{item.title}, {item.tag}",
             title=item.summary,
         )
         for tile_id, item in zip(tile_ids, items)
@@ -65,22 +65,36 @@ def render_readme(profile: ProfileData) -> str:
     sections: dict[str, str] = {
         "hero": _plate_picture(
             "hero",
-            f"{identity.display_name} ({identity.login}) — {identity.tagline}",
+            f"{identity.display_name} ({identity.login}), {identity.role_line}. {identity.tagline} "
+            "Drawing: Kisuke Urahara draws Benihime, the crimson princess, from his cane. Found CVE-2026-90553, remote code execution in vLLM.",
         ),
         "nav:primary": _action_strip(NAV_GROUPS["primary"], profile.primary_actions),
         "telemetry": _plate_picture(
             "telemetry",
-            f"{identity.login} cartographic telemetry triptych and 12-month public cadence",
+            (
+                "A walled town drawn in section. Intruders are netted at the gate, the alert walks to the "
+                "Urahara Shop, and a ConvNet under the shop reads it. "
+                f"{profile.telemetry.starred_radar} starred repositories, "
+                f"{profile.telemetry.public_commits_all_time} contributions, "
+                f"{profile.telemetry.research_posts} published studies."
+            ),
         ),
         "index": _plate_picture(
             "index",
-            f"{identity.login} selected work, research publications, and technical scope",
+            (
+                "A medicine chest with open drawers: "
+                + ", ".join(item.title for item in profile.showcase[: len(NAV_GROUPS["work"])])
+                + ". Smaller drawers hold the languages, detection platforms and ML tools."
+            ),
         ),
         "nav:work": _work_strip(NAV_GROUPS["work"], profile.showcase),
         "nav:connect": _action_strip(NAV_GROUPS["connect"], profile.connect_actions),
         "footer": _plate_picture(
             "footer",
-            f"{identity.login} architectural colophon footer",
+            (
+                "The diamond hem of Kisuke Urahara's haori. 紅姫 is read Benihime, the crimson princess, "
+                "the sword he hides in his cane."
+            ),
         ),
     }
 
@@ -103,21 +117,13 @@ def render_readme(profile: ProfileData) -> str:
 
     details_block = (
         "<details>\n"
-        "<summary>Inspect Architecture &amp; Deterministic Verification</summary>\n\n"
-        "This profile renders four self-contained dual-theme SVG drafting plates "
-        "(`hero`, `telemetry`, `index`, `footer`) and twelve clickable dual-theme "
-        "SVG architectural navigation tiles (`dark` and `light` via "
-        "`prefers-color-scheme`) with zero external badge services or raw link bars.\n\n"
-        "- **Layered Pipeline**: `src/shared` → `src/design` → `src/data` → "
-        "`src/renderers` → `src/checks` → `src/verify`.\n"
-        "- **Modular Layout &amp; Releases**: Section order and featured work "
-        "slots (`01`–`04`) are declared in `src/data/layout.json` with live "
-        "GitHub Releases sync, reorderable via `python3 -m src.cli reorder`.\n"
-        "- **Static &amp; Visual Gates**: Strict XML validation, zero external URLs, "
-        "zero raw blue text links outside `<details>`, motion budget enforcement "
-        "(`>= 6s` ambient loops with `prefers-reduced-motion`), tabular telemetry "
-        "numerals, and headless desktop/mobile continuity verification.\n"
-        "- **Reproduce Locally**:\n\n"
+        "<summary>How this page is built</summary>\n\n"
+        "Four plates and thirteen link tiles, each in a dark and a light version. A Python script with no "
+        "dependencies computes the geometry, removes the hidden lines and writes the SVG files. A GitHub Action "
+        "refreshes the numbers every two hours.\n\n"
+        "- **Geometry**: `src/design/scene3d.py` projects the scenes and hides what is behind. The figure comes from the 3D world of the site, through `tools/export_hero.js`.\n"
+        "- **Order and featured work**: `src/data/layout.json`, or `python3 -m src.cli reorder`.\n"
+        "- **Checks**: file size, type size on phones, reduced motion, links and rendered pages.\n\n"
         "```bash\n"
         "python3 -m src.cli all\n"
         "```\n\n"

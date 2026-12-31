@@ -6,6 +6,7 @@ import re
 from urllib.parse import urlparse
 import xml.etree.ElementTree as ET
 
+from src.checks.check_svg import plate_violations
 from src.data import VALID_ACCENTS, VALID_GLYPHS, build_profile, load_layout_config
 from src.data.github_client import (
     _CONTRIBUTIONS_QUERY,
@@ -14,8 +15,8 @@ from src.data.github_client import (
     _month_keys_ending_at,
 )
 from src.design.geometry import CANVAS_SPECS, NAV_TILE_SPEC, concentric_radius
-from src.renderers import render_all_svgs, render_readme
-from src.shared.models import DataState, ProfileData, TelemetryMetrics
+from src.renderers import render_all_svgs, render_index, render_readme, render_telemetry
+from src.shared.models import DataState, ProfileData, TelemetryMetrics, ThemeName
 from src.shared.paths import (
     ALL_SVG_IDS,
     LAYOUT_PATH,
@@ -98,6 +99,7 @@ EXPECTED_SNAPSHOT_KEYS: frozenset[str] = SNAPSHOT_INT_KEYS | frozenset(
     {
         "latest_releases",
         "monthly_pulse",
+        "repo_stars",
         "synced_at_utc",
     }
 )
@@ -196,6 +198,22 @@ def _fixture_telemetry() -> list[tuple[str, TelemetryMetrics]]:
                 research_posts=999,
                 crowdstrike_kb_stars=99_999,
                 monthly_pulse=(9999,) * 12,
+                synced_at_utc="2026-03-01T06:00:00Z",
+                state=DataState.LIVE,
+            ),
+        ),
+        (
+            "peak_in_eighth_tower",
+            TelemetryMetrics(
+                public_repos=6,
+                total_stars_earned=17,
+                starred_radar=701,
+                followers=12,
+                public_contributions_12m=460,
+                public_commits_all_time=700,
+                research_posts=9,
+                crowdstrike_kb_stars=12,
+                monthly_pulse=(0, 3, 0, 9, 14, 0, 22, 400, 0, 1, 11, 0),
                 synced_at_utc="2026-03-01T06:00:00Z",
                 state=DataState.LIVE,
             ),
@@ -319,7 +337,7 @@ def _check_layout_invariants() -> list[str]:
                     violations.append(f"{ctx}.id '{clean_id}' is duplicated")
                 seen_ids.add(clean_id)
 
-            for field in ("tag", "title", "summary", "nav_label"):
+            for field in ("tag", "title", "summary", "phone_summary", "nav_label"):
                 val = item.get(field)
                 if not isinstance(val, str) or not val.strip():
                     violations.append(f"{ctx}.{field} must be a non-empty string")
@@ -357,6 +375,21 @@ def _check_layout_invariants() -> list[str]:
     return violations
 
 
+def _tally_violations(root: ET.Element, name: str) -> list[str]:
+    """The description must count what is drawn."""
+    desc = next(e.text or "" for e in root.iter() if _local_name(e.tag) == "desc")
+    drawn = {"roof fade": 0, "mark fade": 0, "out": 0}
+    for elem in root.iter():
+        if elem.attrib.get("class") in drawn:
+            drawn[elem.attrib["class"]] += elem.attrib["d"].lower().count("m")
+    claims = {
+        "mark fade": f"holding {drawn['mark fade']} survey marks",
+        "roof fade": f"where {drawn['roof fade']} roofs are lit",
+        "out": f"{drawn['out']} outputs are lit",
+    }
+    return [f"{name}: <desc> does not say '{claim}'" for claim in claims.values() if claim not in desc]
+
+
 def _validate_rendered_bundle(
     label: str,
     svgs: dict[str, str],
@@ -383,6 +416,12 @@ def _validate_rendered_bundle(
         except ET.ParseError as exc:
             violations.append(f"{label}[{filename}]: invalid XML: {exc}")
             continue
+
+        plate = filename.rsplit("-", 1)[0]
+        if plate in SVG_MODULES:
+            violations.extend(plate_violations(plate, root, f"{label}[{filename}]"))
+        if plate == "telemetry":
+            violations.extend(_tally_violations(root, f"{label}[{filename}]"))
 
         for elem in root.iter():
             local = _local_name(elem.tag).lower()
@@ -457,6 +496,54 @@ def _check_reorder_invariants(sample_telemetry: TelemetryMetrics) -> list[str]:
                 f"reorder_invariant: index-{theme}.svg missing release enrichment tag 'v1.2.3'"
             )
 
+    return violations
+
+
+RELEASE_CASES: tuple[tuple[str, str, int], ...] = (
+    ("long_release", "pdf-triage-plus-v1.2.0-preview.20270115-build.4821-signed-x", 0),
+    ("short_release", "v1.0.0", 0),
+    ("release_and_stars", "pdf-triage-plus-v1.2.0", 128),
+    ("two_digit_stars", "", 12),
+)
+
+
+def _check_showcase_labels(telemetry: TelemetryMetrics) -> list[str]:
+    """Releases and stars arrive unattended, so no tag may print over a label,
+    in any slot the item can be promoted to."""
+    violations: list[str] = []
+    for name, tag, stars in RELEASE_CASES:
+        profile = build_profile(
+            telemetry,
+            latest_releases={"NLx64/CyberSec-Skills": tag} if tag else {},
+            repo_stars={"nlx64/cybersec-skills": stars},
+        )
+        items = profile.showcase
+        for turn in range(len(items)):
+            turned = replace(profile, showcase=(*items[turn:], *items[:turn]))
+            svg = render_index(turned, ThemeName.DARK)
+            violations.extend(plate_violations("index", ET.fromstring(svg), f"{name}[turn {turn}]"))
+    return violations
+
+
+def _check_town_reacts(telemetry: TelemetryMetrics) -> list[str]:
+    """One more unit of the caption must light one more roof, at any total."""
+    violations: list[str] = []
+
+    def roofs(total: int) -> int:
+        profile = build_profile(replace(telemetry, public_commits_all_time=total))
+        root = ET.fromstring(render_telemetry(profile, ThemeName.DARK))
+        path = next((e.attrib["d"] for e in root.iter() if e.attrib.get("class") == "roof fade"), "")
+        return path.lower().count("m")
+
+    for total in (84, 85, 2400):
+        lit = roofs(total)
+        if not lit:
+            violations.append(f"town: no roof is lit at {total} contributions")
+            continue
+        step = total // lit
+        grown = roofs((lit + 1) * step)
+        if grown == lit:
+            violations.append(f"town: {lit} roofs at {total} and at {(lit + 1) * step} contributions")
     return violations
 
 
@@ -600,6 +687,13 @@ def _check_telemetry_query_invariants() -> list[str]:
         violations.append(
             f"snapshot.json: 'synced_at_utc' must be an ISO date string, got {synced_at!r}"
         )
+
+    stars = snapshot.get("repo_stars")
+    if not isinstance(stars, dict) or any(
+        not GITHUB_REPO_RE.match(repo) or isinstance(count, bool) or not isinstance(count, int) or count < 0
+        for repo, count in stars.items()
+    ):
+        violations.append(f"snapshot.json: 'repo_stars' must map 'owner/repo' to counts, got {stars!r}")
 
     releases = snapshot.get("latest_releases")
     if not isinstance(releases, dict):
@@ -762,12 +856,6 @@ def run() -> list[str]:
             violations.append(f"fixture[{fixture_name}]: build_profile raised {exc!r}")
             continue
 
-        total_share = sum(w.share for w in profile.domain_weights)
-        if total_share != 100:
-            violations.append(
-                f"fixture[{fixture_name}]: domain_weights share sum is {total_share}, expected 100"
-            )
-
         try:
             svgs = render_all_svgs(profile)
             readme = render_readme(profile)
@@ -780,4 +868,6 @@ def run() -> list[str]:
         )
 
     violations.extend(_check_reorder_invariants(fixtures[0][1]))
+    violations.extend(_check_showcase_labels(fixtures[0][1]))
+    violations.extend(_check_town_reacts(fixtures[0][1]))
     return violations

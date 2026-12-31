@@ -12,6 +12,7 @@ from playwright.sync_api import sync_playwright
 
 from src.shared.paths import (
     ARTIFACTS_DIR,
+    ASSETS_DIR,
     NAV_TILE_IDS,
     README_PATH,
     REPO_ROOT,
@@ -21,15 +22,22 @@ from src.shared.paths import (
 VIEWPORT = {"width": 960, "height": 1400}
 MOBILE_VIEWPORT = {"width": 390, "height": 844}
 MOBILE_DEVICE_SCALE_FACTOR = 3
+ENTRANCE_MS = 3500
+REDUCED_SHOTS_MS = (150, 1500)
+# The finished drawing keeps swaying, so its pixels never match the still one exactly.
+MAX_STILL_DIFFERENCE = 0.12
 PLATE_NATURAL_WIDTH = 840
 NAV_TILE_NATURAL_WIDTH = 174
-MOBILE_PLATE_MIN_WIDTH = 340
+NAV_WIDE_NATURAL_WIDTH = 352
+MOBILE_NAV_WIDE_MIN_WIDTH = 300
+MOBILE_PLATE_MIN_WIDTH = 300
 MOBILE_PLATE_MAX_WIDTH = 390
 MOBILE_NAV_MIN_WIDTH = 150
 MOBILE_NAV_MAX_WIDTH = 180
 MOBILE_MAX_ASPECT_DELTA = 0.08
 MOBILE_MAX_PLATE_GAP_PX = 24.0
-MOBILE_MAX_NAV_ROW_GAP_PX = 100.0
+# In a 308px column every tile has a row of its own.
+MOBILE_MAX_NAV_TILE_GAP_PX = 44.0
 EXPECTED_IMG_COUNT = len(SVG_MODULES) + len(NAV_TILE_IDS)
 
 CLS_INIT_SCRIPT = """
@@ -180,7 +188,7 @@ def _build_preview_html(readme_text: str) -> str:
     }}
     @media (max-width: 500px) {{
       main {{
-        padding: 14px 12px;
+        padding: 14px 41px;
       }}
     }}
     p {{
@@ -438,6 +446,12 @@ def _assert_mobile_layout(
                     f"{flow_name}: nav tile <img> #{idx} ({src}) mobile clientWidth={cw}px "
                     f"outside [{MOBILE_NAV_MIN_WIDTH}, {MOBILE_NAV_MAX_WIDTH}]"
                 )
+        elif nw == NAV_WIDE_NATURAL_WIDTH:
+            if cw < MOBILE_NAV_WIDE_MIN_WIDTH or cw > MOBILE_PLATE_MAX_WIDTH:
+                failures.append(
+                    f"{flow_name}: wide nav tile <img> #{idx} ({src}) mobile clientWidth={cw}px "
+                    f"outside [{MOBILE_NAV_WIDE_MIN_WIDTH}, {MOBILE_PLATE_MAX_WIDTH}]"
+                )
         else:
             failures.append(
                 f"{flow_name}: <img> #{idx} ({src}) unexpected naturalWidth={nw}px on mobile"
@@ -478,11 +492,9 @@ def _assert_mobile_layout(
             intervening_nav_tiles = sum(
                 1
                 for img in dom["imgs"][idx_a + 1 : idx_b]
-                if img["naturalWidth"] == NAV_TILE_NATURAL_WIDTH
+                if img["naturalWidth"] in (NAV_TILE_NATURAL_WIDTH, NAV_WIDE_NATURAL_WIDTH)
             )
-            nav_bars = (intervening_nav_tiles + 3) // 4
-
-            if nav_bars == 0:
+            if intervening_nav_tiles == 0:
                 if gap < -1.0 or gap > MOBILE_MAX_PLATE_GAP_PX:
                     failures.append(
                         f"{flow_name}: mobile continuity gap between adjacent plates "
@@ -490,11 +502,11 @@ def _assert_mobile_layout(
                         f"(expected <= {MOBILE_MAX_PLATE_GAP_PX:.0f}px)"
                     )
             else:
-                max_gap = nav_bars * MOBILE_MAX_NAV_ROW_GAP_PX
+                max_gap = MOBILE_MAX_PLATE_GAP_PX + intervening_nav_tiles * MOBILE_MAX_NAV_TILE_GAP_PX
                 if gap < 0.0 or gap > max_gap:
                     failures.append(
                         f"{flow_name}: mobile vertical gap between {mod_a} and {mod_b} "
-                        f"(with {nav_bars} nav strip{'s' if nav_bars != 1 else ''}) "
+                        f"(with {intervening_nav_tiles} nav tiles) "
                         f"is {gap:.1f}px (expected <= {max_gap:.0f}px)"
                     )
 
@@ -560,10 +572,23 @@ def _run_flow(
         page.wait_for_timeout(settle_ms - elapsed)
         elapsed = settle_ms
 
+    # Chromium starts an image's CSS animation only once it is on screen, so each
+    # screenful gets its entrance time before the full-page proof.
+    if reduced_motion != "reduce":
+        page_height = page.evaluate("document.documentElement.scrollHeight")
+        for top in range(viewport["height"], page_height, viewport["height"]):
+            page.evaluate(f"window.scrollTo(0, {top})")
+            page.wait_for_timeout(ENTRANCE_MS)
+            elapsed += ENTRANCE_MS
+        page.evaluate("window.scrollTo(0, 0)")
+        page.wait_for_timeout(200)
+        elapsed += 200
+
     page.screenshot(path=str(screenshot_path), full_page=True)
 
     if ambient_sample_times_ms is not None:
         a1, a2 = ambient_sample_times_ms
+        a1, a2 = max(a1, elapsed), max(a1, elapsed) + (a2 - a1)
         if a1 > elapsed:
             page.wait_for_timeout(a1 - elapsed)
             elapsed = a1
@@ -611,6 +636,49 @@ def _run_flow(
         flow_data["ambient_motion"] = ambient_motion_report
 
     return flow_data, failures
+
+
+def _plate_frames(browser: Any, plate: str, times_ms: tuple[int, ...]) -> list[bytes]:
+    """Screenshots of one plate, loaded as an image the way GitHub shows it."""
+    page = browser.new_page(viewport={"width": PLATE_NATURAL_WIDTH, "height": 1130})
+    # An image next to a file:// page loads, a data: or about:blank page may not read it.
+    holder = ARTIFACTS_DIR / "plate.html"
+    holder.write_text(
+        f'<body style="margin:0"><img src="{(ASSETS_DIR / plate).as_uri()}" style="display:block">',
+        encoding="utf-8",
+    )
+    page.goto(holder.as_uri(), wait_until="load")
+    frames, elapsed = [], 0
+    for at in times_ms:
+        page.wait_for_timeout(at - elapsed)
+        elapsed = at
+        frames.append(page.screenshot())
+    page.close()
+    return frames
+
+
+def _reduced_motion_proof(normal: Any, reduced: Any) -> tuple[dict[str, Any], list[str]]:
+    """Playwright's own emulation does not reach the inside of an SVG image, only the
+    browser flag does. So `reduced` is a browser started with the flag, and `normal`
+    is the control: the same shots without the flag must show movement."""
+    report: dict[str, Any] = {}
+    failures: list[str] = []
+    for module in SVG_MODULES:
+        for theme in ("dark", "light"):
+            plate = f"{module}-{theme}.svg"
+            still = _plate_frames(reduced, plate, REDUCED_SHOTS_MS)
+            moving = _plate_frames(normal, plate, (*REDUCED_SHOTS_MS, ENTRANCE_MS + 500))
+            frozen = _compare_png_frames(*still)["changed_pixels"]
+            control = _compare_png_frames(*moving[:2])["changed_pixels"]
+            finished = _compare_png_frames(still[0], moving[2])["diff_ratio"]
+            report[plate] = {"changed": frozen, "control_changed": control, "differs_from_finished": finished}
+            if frozen:
+                failures.append(f"reduced_motion: {plate} still moves ({frozen} pixels)")
+            if not control:
+                failures.append(f"reduced_motion: {plate} does not move without the flag, so the proof is void")
+            if finished > MAX_STILL_DIFFERENCE:
+                failures.append(f"reduced_motion: {plate} at rest differs from the finished drawing ({finished:.1%})")
+    return report, failures
 
 
 def run_runtime_verification() -> dict[str, Any]:
@@ -723,17 +791,16 @@ def run_runtime_verification() -> dict[str, Any]:
                 reduced_motion="reduce",
                 expected_suffix="-dark.svg",
                 screenshot_path=ARTIFACTS_DIR / "proof-reduced-motion.png",
-                sample_times_ms=(150, 900),
+                sample_times_ms=None,
                 settle_ms=900,
             )
-            if rm_data["motion"]["changed_pixels"] != 0:
-                rm_failures.append(
-                    "dark_reduced_motion: animations must freeze under prefers-reduced-motion "
-                    f"(changed_pixels={rm_data['motion']['changed_pixels']}, "
-                    f"diff_ratio={rm_data['motion']['diff_ratio']})"
-                )
+            control_browser = pw.chromium.launch(headless=True)
+            try:
+                rm_data["plates"], proof_failures = _reduced_motion_proof(control_browser, rm_browser)
+            finally:
+                control_browser.close()
             flows["dark_reduced_motion"] = rm_data
-            failures.extend(rm_failures)
+            failures.extend([*rm_failures, *proof_failures])
         finally:
             rm_browser.close()
 

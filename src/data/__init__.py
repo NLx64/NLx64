@@ -5,6 +5,7 @@ from src.data.github_client import (
     load_profile_data,
     load_snapshot,
     load_snapshot_releases,
+    load_snapshot_stars,
 )
 from src.data.profile_config import (
     VALID_ACCENTS,
@@ -22,6 +23,7 @@ __all__ = [
     "load_profile_data",
     "load_snapshot",
     "load_snapshot_releases",
+    "load_snapshot_stars",
     "save_layout_config",
     "validate_layout_data",
 ]

@@ -3,7 +3,8 @@ from __future__ import annotations
 import re
 import xml.etree.ElementTree as ET
 
-from src.design.geometry import CANVAS_SPECS, NAV_TILE_SPEC, CanvasSpec
+from src.checks.label_rules import ink_violations, rule_violations
+from src.design.geometry import CANVAS_SPECS, CanvasSpec, nav_spec
 from src.shared.paths import (
     ALL_SVG_IDS,
     ASSETS_DIR,
@@ -12,9 +13,17 @@ from src.shared.paths import (
     SVG_MODULES,
 )
 
-MAX_SVG_BYTES = 55_000
+MAX_SVG_BYTES = 150_000
 MIN_INFINITE_DURATION_SECONDS = 6.0
-MIN_MOBILE_FONT_SIZE = 9.5
+# Navigation tiles render at their natural size, so units are pixels there.
+MIN_TILE_FONT_SIZE = 9.5
+# Least path data of a plate that rendered, and words it cannot go without.
+PLATE_INK: dict[str, tuple[int, tuple[str, ...]]] = {
+    "hero": (25_000, ("NLx64", "CVE-2026-90553", "Benihime")),
+    "telemetry": (45_000, ("Detection", "Agentic AI", "ConvNet")),
+    "index": (22_000, ("Selected work", "Detection & SIEM")),
+    "footer": (9_000, ("Benihime",)),
+}
 DRAFTING_PLATE_MIN_WIDTH = 800.0
 
 ALLOWED_XMLNS_RE = re.compile(
@@ -88,7 +97,7 @@ def _parse_svg_length(raw: str | None) -> float | None:
 def _spec_for_svg(asset_id: str) -> CanvasSpec:
     if asset_id in CANVAS_SPECS:
         return CANVAS_SPECS[asset_id]
-    return NAV_TILE_SPEC
+    return nav_spec(asset_id)
 
 
 def _check_infinite_durations(css: str, rel: str) -> list[str]:
@@ -139,6 +148,11 @@ def _check_infinite_durations(css: str, rel: str) -> list[str]:
                 )
 
     return violations
+
+
+def plate_violations(plate: str, root: ET.Element, name: str) -> list[str]:
+    least, words = PLATE_INK[plate]
+    return [*rule_violations(root, name), *ink_violations(root, name, least, words)]
 
 
 def _check_single_svg(asset_id: str, theme: str) -> list[str]:
@@ -210,18 +224,13 @@ def _check_single_svg(asset_id: str, theme: str) -> list[str]:
                             f"<rect width='{raw_width}' {corner_attr}='{elem.attrib.get(corner_attr)}'> "
                             "must use sharp corners (rx=0, ry=0)"
                         )
-        # Mobile typography floor check: unreadable below 9.5px on 390px viewports
-        if local in ("text", "tspan") and "font-size" in elem.attrib:
-            raw_fs = elem.attrib.get("font-size")
-            fs_val = _parse_svg_length(raw_fs)
-            if fs_val is not None and fs_val < MIN_MOBILE_FONT_SIZE:
-                snippet = "".join(elem.itertext()).strip().replace("\n", " ")[:40]
-                label = f" ({snippet!r})" if snippet else ""
-                violations.append(
-                    f"{rel}: mobile typography floor violated on <{local}>{label}: "
-                    f"font-size='{raw_fs}' ({fs_val:g}px < {MIN_MOBILE_FONT_SIZE}px); "
-                    "text below 9.5px becomes unreadable on GitHub Mobile viewports"
-                )
+        if is_nav_tile and local in ("text", "tspan") and "font-size" in elem.attrib:
+            size = _parse_svg_length(elem.attrib["font-size"])
+            if size is not None and size < MIN_TILE_FONT_SIZE:
+                violations.append(f"{rel}: tile text at {size:g}px, minimum {MIN_TILE_FONT_SIZE:g}px")
+
+    if not is_nav_tile:
+        violations.extend(plate_violations(asset_id, root, rel))
 
     if RAW_EVENT_ATTR_RE.search(content):
         if not any("event handler attribute" in v for v in violations):

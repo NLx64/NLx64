@@ -5,7 +5,7 @@ import re
 from urllib.parse import urlparse
 
 from src.data import load_layout_config
-from src.design.geometry import CANVAS_SPECS, NAV_TILE_SPEC
+from src.design.geometry import CANVAS_SPECS, nav_spec
 from src.shared.paths import (
     NAV_GROUPS,
     NAV_TILE_IDS,
@@ -205,10 +205,11 @@ def run() -> list[str]:
                     f"CANVAS_SPECS['{asset_id}'] ({spec.width}x{spec.height})"
                 )
         elif asset_id and asset_id in nav_tile_set:
-            if int(raw_w) != NAV_TILE_SPEC.width or int(raw_h) != NAV_TILE_SPEC.height:
+            tile = nav_spec(asset_id)
+            if int(raw_w) != tile.width or int(raw_h) != tile.height:
                 violations.append(
                     f"README.md ({ctx}): nav tile '{asset_id}' dimensions {raw_w}x{raw_h} "
-                    f"do not match NAV_TILE_SPEC ({NAV_TILE_SPEC.width}x{NAV_TILE_SPEC.height})"
+                    f"do not match its tile spec ({tile.width}x{tile.height})"
                 )
 
         if asset_id and asset_id in SVG_MODULES:

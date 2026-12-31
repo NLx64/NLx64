@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="352" height="30" viewBox="0 0 352 30" role="img" aria-label="NLx64: 05 SOC ANOMALY ML">
+  <title>NLx64: 05 SOC ANOMALY ML</title>
+  <desc>Link to 05 SOC ANOMALY ML.</desc>
+  <style><![CDATA[
+.t-sans { font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+      .t-display { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; }
+      .t-mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; font-variant-numeric: tabular-nums; }
+      
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+          transition: none !important;
+        }
+        
+      }
+  ]]></style>
+  <defs>
+
+  </defs>
+  <rect x="0" y="0" width="352" height="30" fill="#eeeadb" />
+  <g aria-hidden="true">
+  <rect x="0" y="0" width="28" height="30" fill="#14231b" />
+  <path d="M14 3l9 12-9 12-9-12zM14-6l4.5 6h-9zM14 36l4.5-6h-9z" fill="#f4f1e5" />
+    <circle cx="14.0" cy="15.0" r="3.2" fill="#a07a2e" />
+  </g>
+  <rect x="0.5" y="0.5" width="351" height="29" fill="none" stroke="#a2a48f" stroke-width="1" />
+  <text x="37" y="18.7" class="t-mono" font-size="10.5" font-weight="600" fill="#14231b">05 SOC ANOMALY ML</text>
+  <text x="326" y="18.6" text-anchor="end" class="t-mono" font-size="10" fill="#4f5a4c">2022–2026</text>
+  <path d="M336 18.5l6-6m-5 0h5v5" fill="none" stroke="#4f5a4c" stroke-width="1.2" aria-hidden="true" />
+</svg>

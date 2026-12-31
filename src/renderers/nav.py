@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from src.design.geometry import NAV_TILE_SPEC
+from src.design.geometry import nav_spec
 from src.design.svg_primitives import (
     esc,
     glyph_circle,
@@ -22,6 +22,7 @@ class NavTileSpec:
     label: str
     glyph: str
     accent: str
+    note: str = ""
 
 
 NAV_TILE_SPECS: dict[str, NavTileSpec] = {
@@ -61,6 +62,7 @@ def _build_work_tile_specs(profile: ProfileData) -> dict[str, NavTileSpec]:
             label=label,
             glyph=item.glyph or "circle",
             accent=item.accent or "slate",
+            note=item.meta,
         )
     return specs
 
@@ -74,33 +76,47 @@ def _render_glyph(kind: str, cx: float, cy: float, size: float, color: str) -> s
 
 
 def render_nav_tile(tile: NavTileSpec, theme: ThemeName, login: str = "NLx64") -> str:
-    spec = NAV_TILE_SPEC
-    palette = get_palette(theme)
-    accent_color = _resolve_tile_color(palette, tile.accent)
+    spec = nav_spec(tile.tile_id)
+    p = get_palette(theme)
+    w, h = spec.width, spec.height
+    on_mark = get_palette(ThemeName.LIGHT)
+    accent = _resolve_tile_color(on_mark, tile.accent)
+    wide = w > 200
 
-    body = "\n".join(
-        [
-            f'  <rect x="0" y="0" width="{spec.width}" height="{spec.height}" '
-            f'fill="{palette.bg_canvas}" />',
-            f'  <rect x="0.5" y="0.5" width="{spec.width - 1}" height="{spec.height - 1}" '
-            f'fill="none" stroke="{palette.rule_subtle}" stroke-width="0.85" />',
-            '  <g aria-hidden="true">',
-            f'    <rect x="0" y="0" width="2" height="7" fill="{accent_color}" />',
-            f'    <rect x="0" y="0" width="7" height="2" fill="{accent_color}" />',
-            _render_glyph(tile.glyph, 14.0, 15.0, 5.5, accent_color),
-            "  </g>",
-            f'  <text x="26" y="18.5" class="t-mono" font-size="10" '
-            f'font-weight="600" letter-spacing="0.3" '
-            f'fill="{palette.ink_primary}">{esc(tile.label)}</text>',
-            f'  <text x="162" y="18.5" text-anchor="end" class="t-mono" '
-            f'font-size="10" fill="{palette.ink_muted}" aria-hidden="true">↗</text>',
-        ]
+    # The left cell is a cutting of the haori hem, one diamond with half
+    # neighbours above and below.
+    hem = (
+        f'  <rect x="0" y="0" width="28" height="{h}" fill="{p.haori}" />\n'
+        f'  <path d="M14 3l9 12-9 12-9-12zM14-6l4.5 6h-9zM14 36l4.5-6h-9z" fill="{p.haori_mark}" />'
     )
-
+    note = (
+        f'  <text x="{w - 26}" y="18.6" text-anchor="end" class="t-mono" font-size="10" '
+        f'fill="{p.ink_muted}">{esc(truncate_text(tile.note, 24))}</text>'
+        if wide and tile.note
+        else ""
+    )
+    body = "\n".join(
+        part
+        for part in (
+            f'  <rect x="0" y="0" width="{w}" height="{h}" fill="{p.bg_canvas}" />',
+            '  <g aria-hidden="true">',
+            hem,
+            _render_glyph(tile.glyph, 14.0, 15.0, 6.5, accent),
+            "  </g>",
+            f'  <rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" fill="none" '
+            f'stroke="{p.rule_strong}" stroke-width="1" />',
+            f'  <text x="37" y="18.7" class="t-mono" font-size="10.5" font-weight="600" '
+            f'fill="{p.ink_primary}">{esc(tile.label)}</text>',
+            note,
+            f'  <path d="M{w - 16} 18.5l6-6m-5 0h5v5" fill="none" stroke="{p.ink_muted}" '
+            f'stroke-width="1.2" aria-hidden="true" />',
+        )
+        if part
+    )
     return svg_document(
         spec=spec,
-        title=f"{login} — {tile.label}",
-        desc=f"Architectural navigation tile linking to {tile.label}.",
+        title=f"{login}: {tile.label}",
+        desc=f"Link to {tile.label}.",
         style_css="",
         defs_body="",
         body=body,

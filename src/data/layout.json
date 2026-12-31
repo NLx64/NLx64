@@ -10,14 +10,28 @@
   ],
   "showcase": [
     {
+      "accent": "vermilion",
+      "github_repo": "",
+      "glyph": "triangle",
+      "id": "vllm-cve-2026-90553",
+      "meta": "High severity",
+      "nav_label": "CVE-2026-90553",
+      "phone_summary": "Remote code execution: a loader ignored trust_remote_code. Fixed in 0.28.0.",
+      "summary": "Remote code execution: the LlavaOnevision2 processor loader ignored trust_remote_code. Fixed in 0.28.0.",
+      "tag": "Security advisory, credited as NLx64",
+      "title": "CVE-2026-90553 in vLLM",
+      "url": "https://github.com/vllm-project/vllm/security/advisories/GHSA-3c86-2m5g-59q7"
+    },
+    {
       "accent": "emerald",
       "github_repo": "NLx64/CrowdStrike-Knowledge-Base",
       "glyph": "triangle",
       "id": "crowdstrike-kb",
       "meta": "NG-SIEM",
       "nav_label": "CROWDSTRIKE-KB",
-      "summary": "Production Falcon LogScale CQL detections (T1133, T1078, T1547.001) & lookups.",
-      "tag": "OPEN REPO · CQL",
+      "phone_summary": "Falcon CQL detections",
+      "summary": "Falcon LogScale CQL detections for {techniques}, with lookups.",
+      "tag": "Open repo · CQL",
       "title": "CrowdStrike-Knowledge-Base",
       "url": "https://github.com/NLx64/CrowdStrike-Knowledge-Base"
     },
@@ -28,8 +42,9 @@
       "id": "cybersec-skills",
       "meta": "agentskills.io",
       "nav_label": "CYBERSEC-SKILLS",
-      "summary": "Defensive AI agent skills for Claude Code, Codex & Copilot — starting with PDF triage.",
-      "tag": "AGENT SKILLS · DEFENSIVE",
+      "phone_summary": "Agent skills, with PDF triage in development",
+      "summary": "Skills for Claude Code, Codex and Copilot. PDF triage is in development.",
+      "tag": "Open repo · Agent skills",
       "title": "CyberSec-Skills",
       "url": "https://github.com/NLx64/CyberSec-Skills"
     },
@@ -40,8 +55,9 @@
       "id": "agent-skills-post",
       "meta": "nlx64.github.io",
       "nav_label": "AGENT SKILLS",
-      "summary": "SOC automation patterns, open skill standards, prompt-injection & supply-chain controls.",
-      "tag": "RESEARCH · 18M READ",
+      "phone_summary": "SOC automation study",
+      "summary": "SOC automation with open skills, prompt injection and supply-chain controls.",
+      "tag": "Research · 18 min read",
       "title": "Agent Skills for Defense",
       "url": "https://nlx64.github.io/blog/agent-skills-defensive-automation/"
     },
@@ -52,8 +68,9 @@
       "id": "soc-anomaly-ml",
       "meta": "2022–2026",
       "nav_label": "SOC ANOMALY ML",
-      "summary": "Transformers, interaction graphs, encrypted traffic, drift & adversarial pressure in SOCs.",
-      "tag": "RESEARCH · 19M READ",
+      "phone_summary": "Studies, 2022 to 2026",
+      "summary": "Transformers, graphs, encrypted traffic, drift and adversarial pressure.",
+      "tag": "Research · 19 min read",
       "title": "ML for SOC Anomaly Detection",
       "url": "https://nlx64.github.io/blog/ai-ml-cybersecurity-threat-anomaly-detection-2022-2026/"
     }

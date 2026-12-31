@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="174" height="30" viewBox="0 0 174 30" role="img" aria-label="NLx64 — 03 AGENT SKILLS">
-  <title>NLx64 — 03 AGENT SKILLS</title>
-  <desc>Architectural navigation tile linking to 03 AGENT SKILLS.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="174" height="30" viewBox="0 0 174 30" role="img" aria-label="NLx64: 03 CYBERSEC-SKILLS">
+  <title>NLx64: 03 CYBERSEC-SKILLS</title>
+  <desc>Link to 03 CYBERSEC-SKILLS.</desc>
   <style><![CDATA[
 .t-sans { font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
       .t-display { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; }
@@ -17,13 +17,13 @@
   <defs>
 
   </defs>
-  <rect x="0" y="0" width="174" height="30" fill="#151412" />
-  <rect x="0.5" y="0.5" width="173" height="29" fill="none" stroke="#2E2B26" stroke-width="0.85" />
+  <rect x="0" y="0" width="174" height="30" fill="#0f1713" />
   <g aria-hidden="true">
-    <rect x="0" y="0" width="2" height="7" fill="#C94A38" />
-    <rect x="0" y="0" width="7" height="2" fill="#C94A38" />
-    <circle cx="14.0" cy="15.0" r="2.8" fill="#C94A38" />
+  <rect x="0" y="0" width="28" height="30" fill="#0a110d" />
+  <path d="M14 3l9 12-9 12-9-12zM14-6l4.5 6h-9zM14 36l4.5-6h-9z" fill="#ece6d3" />
+    <rect x="10.8" y="11.8" width="6.5" height="6.5" fill="#14231b" />
   </g>
-  <text x="26" y="18.5" class="t-mono" font-size="10" font-weight="600" letter-spacing="0.3" fill="#ECE6D6">03 AGENT SKILLS</text>
-  <text x="162" y="18.5" text-anchor="end" class="t-mono" font-size="10" fill="#7A7468" aria-hidden="true">↗</text>
+  <rect x="0.5" y="0.5" width="173" height="29" fill="none" stroke="#4b5e52" stroke-width="1" />
+  <text x="37" y="18.7" class="t-mono" font-size="10.5" font-weight="600" fill="#ece6d3">03 CYBERSEC-SKILLS</text>
+  <path d="M158 18.5l6-6m-5 0h5v5" fill="none" stroke="#93998a" stroke-width="1.2" aria-hidden="true" />
 </svg>

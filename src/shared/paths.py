@@ -7,6 +7,7 @@ SRC_DIR = REPO_ROOT / "src"
 ASSETS_DIR = REPO_ROOT / "assets"
 ARTIFACTS_DIR = REPO_ROOT / "artifacts"
 SNAPSHOT_PATH = SRC_DIR / "data" / "snapshot.json"
+HERO_SCENE_PATH = SRC_DIR / "data" / "hero_scene.json"
 LAYOUT_PATH = SRC_DIR / "data" / "layout.json"
 README_PATH = REPO_ROOT / "README.md"
 FEATURE_MAP_PATH = REPO_ROOT / "FEATURE_MAP.md"
@@ -30,6 +31,7 @@ NAV_GROUPS: dict[str, tuple[str, ...]] = {
         "nav-work-02",
         "nav-work-03",
         "nav-work-04",
+        "nav-work-05",
     ),
     "connect": (
         "nav-about",

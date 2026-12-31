@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+import http.client
 import json
 import os
 from pathlib import Path
@@ -13,9 +14,8 @@ import xml.etree.ElementTree as ET
 
 from src.data.profile_config import (
     CONNECT_ACTIONS,
-    DOMAIN_WEIGHTS,
-    FOCUS_PILLARS,
     IDENTITY,
+    KB_TECHNIQUES,
     PRIMARY_ACTIONS,
     STACK_COLUMNS,
     build_showcase,
@@ -29,6 +29,17 @@ _FEED_URL = "https://nlx64.github.io/feed.xml"
 _USER_AGENT = "NLx64-Profile-Telemetry/1.0"
 _TIMEOUT_SECONDS = 15
 _CROWDSTRIKE_KB_NAME = "crowdstrike-knowledge-base"
+# Everything a request or an unexpected payload can raise. A truncated body is an
+# http.client.IncompleteRead, which is neither an OSError nor a URLError.
+FETCH_ERRORS: tuple[type[Exception], ...] = (
+    http.client.HTTPException,
+    OSError,
+    ET.ParseError,
+    AttributeError,
+    KeyError,
+    TypeError,
+    ValueError,
+)
 _LINK_LAST_RE = re.compile(r'<[^>]*[?&]page=(\d+)[^>]*>;\s*rel="last"')
 _LINK_NEXT_RE = re.compile(r'<([^>]+)>;\s*rel="next"')
 
@@ -222,11 +233,6 @@ def _extract_monthly_pulse_with_keys(
     return tuple(totals_by_month.get(key, 0) for key in keys), keys
 
 
-def _extract_monthly_pulse(weeks: list[Any]) -> tuple[int, ...]:
-    pulse, _ = _extract_monthly_pulse_with_keys(weeks)
-    return pulse
-
-
 def _normalize_contribution_years(years: list[Any]) -> list[int]:
     normalized: set[int] = set()
     for y in years:
@@ -412,15 +418,7 @@ def _fetch_contributions(
             monthly_pulse = tuple(
                 a + b for a, b in zip(monthly_pulse, priv_pulse, strict=True)
             )
-        except (
-            urllib.error.URLError,
-            TimeoutError,
-            OSError,
-            KeyError,
-            TypeError,
-            ValueError,
-            AttributeError,
-        ):
+        except FETCH_ERRORS:
             pass
 
     return total_12m, all_time_total, monthly_pulse
@@ -432,7 +430,7 @@ def _fetch_research_post_count(fallback_count: int) -> int:
         with urllib.request.urlopen(request, timeout=_TIMEOUT_SECONDS) as response:
             raw_xml = response.read()
         root = ET.fromstring(raw_xml)
-    except (urllib.error.URLError, TimeoutError, OSError, ET.ParseError):
+    except FETCH_ERRORS:
         return fallback_count
 
     count = sum(1 for el in root.iter() if el.tag.rsplit("}", 1)[-1] in {"entry", "item"})
@@ -465,13 +463,7 @@ def _fetch_showcase_releases(
             continue
         try:
             tag = _fetch_latest_release_tag(repo, token)
-        except (
-            urllib.error.URLError,
-            TimeoutError,
-            OSError,
-            json.JSONDecodeError,
-            ValueError,
-        ):
+        except FETCH_ERRORS:
             cached = baseline_releases.get(repo, "").strip()
             if cached:
                 releases[repo] = cached
@@ -491,6 +483,7 @@ def _telemetry_to_snapshot_dict(
     telemetry: TelemetryMetrics,
     *,
     latest_releases: dict[str, str] | None = None,
+    repo_stars: dict[str, int] | None = None,
 ) -> dict[str, Any]:
     return {
         "crowdstrike_kb_stars": telemetry.crowdstrike_kb_stars,
@@ -500,6 +493,7 @@ def _telemetry_to_snapshot_dict(
         "public_commits_all_time": telemetry.public_commits_all_time,
         "public_contributions_12m": telemetry.public_contributions_12m,
         "public_repos": telemetry.public_repos,
+        "repo_stars": dict(sorted((repo_stars or {}).items())),
         "research_posts": telemetry.research_posts,
         "starred_radar": telemetry.starred_radar,
         "synced_at_utc": telemetry.synced_at_utc,
@@ -512,8 +506,11 @@ def _write_snapshot(
     path: Path = SNAPSHOT_PATH,
     *,
     latest_releases: dict[str, str] | None = None,
+    repo_stars: dict[str, int] | None = None,
 ) -> None:
-    payload = _telemetry_to_snapshot_dict(telemetry, latest_releases=latest_releases)
+    payload = _telemetry_to_snapshot_dict(
+        telemetry, latest_releases=latest_releases, repo_stars=repo_stars
+    )
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
@@ -530,6 +527,15 @@ def load_snapshot_releases(path: Path = SNAPSHOT_PATH) -> dict[str, str]:
         for repo, tag in releases.items()
         if str(repo).strip() and str(tag).strip()
     }
+
+
+def load_snapshot_stars(path: Path = SNAPSHOT_PATH) -> dict[str, int]:
+    if not path.exists():
+        return {}
+    stars = json.loads(path.read_text(encoding="utf-8")).get("repo_stars", {})
+    if not isinstance(stars, dict):
+        return {}
+    return {str(repo).strip().lower(): int(count) for repo, count in stars.items()}
 
 
 def load_snapshot(
@@ -586,9 +592,8 @@ def build_profile(
             latest_releases=latest_releases,
             repo_stars=repo_stars,
         ),
-        focus_pillars=FOCUS_PILLARS,
         stack_columns=STACK_COLUMNS,
-        domain_weights=DOMAIN_WEIGHTS,
+        techniques=KB_TECHNIQUES,
         primary_actions=PRIMARY_ACTIONS,
         connect_actions=CONNECT_ACTIONS,
         section_order=resolved_order,
@@ -598,6 +603,7 @@ def build_profile(
 def _fetch_live_telemetry(
     baseline: TelemetryMetrics,
     baseline_releases: dict[str, str],
+    baseline_stars: dict[str, int],
 ) -> tuple[TelemetryMetrics, dict[str, str], dict[str, int]]:
     login = IDENTITY.login
     stats_pat = (os.environ.get("PROFILE_STATS_TOKEN") or "").strip() or None
@@ -663,16 +669,12 @@ def _fetch_live_telemetry(
                 repo_payload, _ = _http_get_json(f"{_GITHUB_API}/repos/{repo_name}", token)
                 if isinstance(repo_payload, dict) and "stargazers_count" in repo_payload:
                     repo_stars[repo_name.lower()] = int(repo_payload["stargazers_count"])
-            except (
-                urllib.error.URLError,
-                TimeoutError,
-                OSError,
-                json.JSONDecodeError,
-                TypeError,
-                ValueError,
-                AttributeError,
-            ):
-                pass
+            except FETCH_ERRORS:
+                if repo_name.lower() in baseline_stars:
+                    repo_stars[repo_name.lower()] = baseline_stars[repo_name.lower()]
+
+    showcase_repos = {entry.get("github_repo", "").strip().lower() for entry in showcase_entries}
+    repo_stars = {repo: count for repo, count in repo_stars.items() if repo in showcase_repos}
 
     latest_releases = _fetch_showcase_releases(
         showcase_entries, token, baseline_releases
@@ -726,29 +728,19 @@ def _fetch_live_telemetry(
                     public_commits_all_time = contrib_all_time
                     monthly_pulse = pulse
                     state = DataState.LIVE
-                except (
-                    urllib.error.URLError,
-                    TimeoutError,
-                    OSError,
-                    KeyError,
-                    TypeError,
-                    ValueError,
-                    AttributeError,
-                ):
+                except FETCH_ERRORS:
                     state = DataState.CACHED
             else:
                 state = DataState.CACHED
-        except (
-            urllib.error.URLError,
-            TimeoutError,
-            OSError,
-            KeyError,
-            TypeError,
-            AttributeError,
-        ):
+        except FETCH_ERRORS:
             state = DataState.CACHED
 
-    synced_at_utc = datetime.now(UTC).strftime("%Y-%m-%d")
+    # The date belongs to the contributions. Saved ones keep the day they were read.
+    synced_at_utc = (
+        datetime.now(UTC).strftime("%Y-%m-%d")
+        if state == DataState.LIVE
+        else baseline.synced_at_utc
+    )
     telemetry = TelemetryMetrics(
         public_repos=public_repos_count,
         total_stars_earned=total_stars_earned,
@@ -765,32 +757,20 @@ def _fetch_live_telemetry(
     return telemetry, latest_releases, repo_stars
 
 
-def load_profile_data(*, offline: bool = False, write_snapshot: bool = True) -> ProfileData:
-    baseline = load_snapshot(SNAPSHOT_PATH, state=DataState.FALLBACK)
-    baseline_releases = load_snapshot_releases(SNAPSHOT_PATH)
+def load_profile_data(*, offline: bool = False, snapshot_path: Path = SNAPSHOT_PATH) -> ProfileData:
+    baseline = load_snapshot(snapshot_path, state=DataState.FALLBACK)
+    baseline_releases = load_snapshot_releases(snapshot_path)
+    baseline_stars = load_snapshot_stars(snapshot_path)
+    saved = build_profile(baseline, latest_releases=baseline_releases, repo_stars=baseline_stars)
     if offline:
-        return build_profile(baseline, latest_releases=baseline_releases)
+        return saved
 
     try:
         telemetry, latest_releases, repo_stars = _fetch_live_telemetry(
-            baseline, baseline_releases
+            baseline, baseline_releases, baseline_stars
         )
-    except (
-        urllib.error.URLError,
-        TimeoutError,
-        OSError,
-        json.JSONDecodeError,
-        KeyError,
-        TypeError,
-        ValueError,
-        AttributeError,
-    ):
-        return build_profile(baseline, latest_releases=baseline_releases)
+    except FETCH_ERRORS:
+        return saved
 
-    if write_snapshot:
-        _write_snapshot(telemetry, SNAPSHOT_PATH, latest_releases=latest_releases)
-    return build_profile(
-        telemetry,
-        latest_releases=latest_releases,
-        repo_stars=repo_stars,
-    )
+    _write_snapshot(telemetry, snapshot_path, latest_releases=latest_releases, repo_stars=repo_stars)
+    return build_profile(telemetry, latest_releases=latest_releases, repo_stars=repo_stars)

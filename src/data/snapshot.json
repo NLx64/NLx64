@@ -19,6 +19,10 @@
   "public_commits_all_time": 84,
   "public_contributions_12m": 62,
   "public_repos": 4,
+  "repo_stars": {
+    "nlx64/crowdstrike-knowledge-base": 5,
+    "nlx64/cybersec-skills": 0
+  },
   "research_posts": 2,
   "starred_radar": 518,
   "synced_at_utc": "2026-12-31",
